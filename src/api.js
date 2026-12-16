@@ -1,0 +1,66 @@
+export class ApiError extends Error {
+  constructor(message, status, details) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
+}
+
+const TOKEN_KEY = 'auth.token';
+export const tokenStore = {
+  get: () => localStorage.getItem(TOKEN_KEY),
+  set: (t) => localStorage.setItem(TOKEN_KEY, t),
+  clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+// AuthContext registers a callback so an expired/invalid token drops the user back to the login page.
+let onUnauthorized = () => {};
+export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+
+async function request(path, options = {}) {
+  const token = tokenStore.get();
+  const res = await fetch(`/api${path}`, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/auth/login') {
+    tokenStore.clear();
+    onUnauthorized();
+  }
+  if (!res.ok) throw new ApiError(data.error || 'Request failed', res.status, data.details);
+  return data;
+}
+
+export const auth = {
+  login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password } }),
+  me: () => request('/auth/me'),
+  changePassword: (current_password, new_password) =>
+    request('/auth/change-password', { method: 'POST', body: { current_password, new_password } }),
+};
+
+export const users = {
+  list: () => request('/users'),
+  types: () => request('/users/types'),
+  create: (body) => request('/users', { method: 'POST', body }),
+  update: (id, body) => request(`/users/${id}`, { method: 'PUT', body }),
+  remove: (id) => request(`/users/${id}`, { method: 'DELETE' }),
+};
+
+export const configurator = {
+  bootstrap: () => request('/configurator/bootstrap'),
+  estimate: (state) => request('/configurator/estimate', { method: 'POST', body: { state } }),
+  save: (state) => request('/configurator/configurations', { method: 'POST', body: { state } }),
+  list: () => request('/configurator/configurations'),
+  get: (id) => request(`/configurator/configurations/${id}`),
+};
+
+export const api = {
+  meta: () => request('/masters'),
+  list: (master) => request(`/masters/${master}`),
+  create: (master, body) => request(`/masters/${master}`, { method: 'POST', body }),
+  update: (master, id, body) => request(`/masters/${master}/${id}`, { method: 'PUT', body }),
+  remove: (master, id) => request(`/masters/${master}/${id}`, { method: 'DELETE' }),
+};

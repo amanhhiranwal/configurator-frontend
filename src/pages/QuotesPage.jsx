@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { configurator } from '../api.js';
+import { inr, timeAgo } from '../lib/format.js';
+import { Alert } from '../components/ui.jsx';
+import { useAuth } from '../auth/AuthContext.jsx';
+import { IconArrowRight } from '../components/icons.jsx';
+
+export const STATUS = { submitted: { label: 'Completed', cls: 'full' }, shared: { label: 'Shared', cls: 'half' }, draft: { label: 'Draft', cls: 'empty' } };
+
+export function StatusBadge({ status }) {
+  const s = STATUS[status] ?? STATUS.submitted;
+  return <span className="status"><i className={`status-dot ${s.cls}`} />{s.label}</span>;
+}
+
+export function ConfigurationsTable({ rows, seeAll, error }) {
+  const navigate = useNavigate();
+  const cols = seeAll ? 7 : 6;
+  return (
+    <div className="table-wrap">
+      <table className="configs">
+        <thead>
+          <tr>
+            <th>Configuration</th><th>Institution</th><th className="right">Students</th><th>Modules</th><th>Status</th><th>Updated</th>
+            {seeAll && <th>Created by</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {!rows && !error && <tr><td colSpan={cols} className="muted">Loading…</td></tr>}
+          {rows?.length === 0 && <tr><td colSpan={cols} className="muted">No configurations yet.</td></tr>}
+          {rows?.map((r) => (
+            <tr key={r.id} className="clickable" onClick={() => navigate(`/quotes/${r.id}`)}>
+              <td>
+                <Link to={`/quotes/${r.id}`} onClick={(e) => e.stopPropagation()} className="cfg-name">{r.reference}</Link>
+                <div className="muted small">{r.first_name} {r.last_name}</div>
+              </td>
+              <td>{r.institution}</td>
+              <td className="right mono">{r.total_students}</td>
+              <td>{r.module_names?.join(', ') || <span className="muted">—</span>}</td>
+              <td><StatusBadge status={r.status} /></td>
+              <td>{timeAgo(r.created_at)}</td>
+              {seeAll && <td className="small">{r.created_by_name ?? <span className="muted">—</span>}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default function QuotesPage() {
+  const { can } = useAuth();
+  const seeAll = can('configurations:read_all');
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    configurator.list().then(setRows).catch((e) => setError(e.message));
+  }, []);
+
+  return (
+    <section>
+      <div className="page-head">
+        <div>
+          <h1>{seeAll ? 'All Configurations' : 'My Configurations'}</h1>
+          <p className="muted">{rows ? `${rows.length} saved` : ' '}</p>
+        </div>
+        {can('configurator:use') && <Link className="btn primary lg" to="/configurator">Configure a Lab <IconArrowRight width={16} height={16} /></Link>}
+      </div>
+      <Alert>{error}</Alert>
+      <ConfigurationsTable rows={rows} seeAll={seeAll} error={error} />
+    </section>
+  );
+}
