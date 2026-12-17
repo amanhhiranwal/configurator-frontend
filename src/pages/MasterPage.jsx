@@ -5,8 +5,12 @@ import MasterForm from '../components/MasterForm.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
 function formatCell(field, value) {
-  if (value === null || value === undefined || value === '') return <span className="muted">—</span>;
-  if (field.type === 'boolean') return <span className={value ? 'badge on' : 'badge off'}>{value ? 'Active' : 'Inactive'}</span>;
+  if (value === null || value === undefined || value === '')
+    return <span className="muted">—</span>;
+  if (field.type === 'boolean')
+    return (
+      <span className={value ? 'badge on' : 'badge off'}>{value ? 'Active' : 'Inactive'}</span>
+    );
   if (field.type === 'select') return field.options.find((o) => o.value === value)?.label ?? value;
   return String(value);
 }
@@ -52,7 +56,13 @@ export default function MasterPage({ masters }) {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return rows;
-    return rows.filter((r) => columns.some((c) => String(r[c.name] ?? '').toLowerCase().includes(q)));
+    return rows.filter((r) =>
+      columns.some((c) =>
+        String(r[c.name] ?? '')
+          .toLowerCase()
+          .includes(q),
+      ),
+    );
   }, [rows, columns, search]);
 
   if (!master) return <p>Unknown master.</p>;
@@ -70,8 +80,14 @@ export default function MasterPage({ masters }) {
   const linkLabel = (link, ids) => {
     const options = refs[link.ref] ?? [];
     const target = masters.find((m) => m.key === link.ref);
-    const labels = ids.map((id) => options.find((o) => o.id === id)?.[target.displayField]).filter(Boolean);
-    return labels.length ? labels.map((l) => l.replace(/^Grade /, '')).join(', ') : <span className="muted">—</span>;
+    const labels = ids
+      .map((id) => options.find((o) => o.id === id)?.[target.displayField])
+      .filter(Boolean);
+    return labels.length ? (
+      labels.map((l) => l.replace(/^Grade /, '')).join(', ')
+    ) : (
+      <span className="muted">—</span>
+    );
   };
 
   return (
@@ -82,7 +98,12 @@ export default function MasterPage({ masters }) {
           <p className="muted mono">{rows.length} records</p>
         </div>
         <div className="page-actions">
-          <input className="input search" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input
+            className="input search"
+            placeholder="Search…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
           {canWrite && (
             <button className="btn primary" onClick={() => setEditing({})}>
               + Add {master.singular.toLowerCase()}
@@ -109,12 +130,16 @@ export default function MasterPage({ masters }) {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={columns.length + master.links.length + 1} className="muted">Loading…</td>
+                <td colSpan={columns.length + master.links.length + 1} className="muted">
+                  Loading…
+                </td>
               </tr>
             )}
             {!loading && filtered.length === 0 && (
               <tr>
-                <td colSpan={columns.length + master.links.length + 1} className="muted">No records.</td>
+                <td colSpan={columns.length + master.links.length + 1} className="muted">
+                  No records.
+                </td>
               </tr>
             )}
             {!loading &&
@@ -124,13 +149,19 @@ export default function MasterPage({ masters }) {
                     <td key={c.name}>{formatCell(c, row[c.name])}</td>
                   ))}
                   {master.links.map((l) => (
-                    <td key={l.name} className="mono">{linkLabel(l, row[l.name] ?? [])}</td>
+                    <td key={l.name} className="mono">
+                      {linkLabel(l, row[l.name] ?? [])}
+                    </td>
                   ))}
                   <td className="actions-col">
                     {canWrite && (
                       <>
-                        <button className="btn ghost" onClick={() => setEditing(row)}>Edit</button>
-                        <button className="btn ghost danger" onClick={() => handleDelete(row)}>Delete</button>
+                        <button className="btn ghost" onClick={() => setEditing(row)}>
+                          Edit
+                        </button>
+                        <button className="btn ghost danger" onClick={() => handleDelete(row)}>
+                          Delete
+                        </button>
                       </>
                     )}
                   </td>

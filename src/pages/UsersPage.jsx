@@ -23,12 +23,16 @@ export default function UsersPage() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!rows || !q) return rows;
-    return rows.filter((r) => [r.name, r.email, r.user_type].some((v) => v.toLowerCase().includes(q)));
+    return rows.filter((r) =>
+      [r.name, r.email, r.user_type].some((v) => v.toLowerCase().includes(q)),
+    );
   }, [rows, search]);
 
   const act = async (fn) => {
@@ -43,7 +47,12 @@ export default function UsersPage() {
 
   const toggleActive = (u) => act(() => usersApi.update(u.id, { is_active: !u.is_active }));
   const remove = (u) => {
-    if (!window.confirm(`Delete ${u.name} (${u.email})? Their saved quotes stay, but lose their owner. This cannot be undone.`)) return;
+    if (
+      !window.confirm(
+        `Delete ${u.name} (${u.email})? Their saved quotes stay, but lose their owner. This cannot be undone.`,
+      )
+    )
+      return;
     return act(() => usersApi.remove(u.id));
   };
 
@@ -55,8 +64,15 @@ export default function UsersPage() {
           <p className="muted mono">{rows ? `${rows.length} users` : ''}</p>
         </div>
         <div className="page-actions">
-          <input className="input search" placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} />
-          <button type="button" className="btn primary" onClick={() => setEditing(null)}>+ Add user</button>
+          <input
+            className="input search"
+            placeholder="Search…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <button type="button" className="btn primary" onClick={() => setEditing(null)}>
+            + Add user
+          </button>
         </div>
       </div>
 
@@ -65,26 +81,66 @@ export default function UsersPage() {
       <div className="table-wrap">
         <table>
           <thead>
-            <tr><th>Name</th><th>Email</th><th>User type</th><th>Status</th><th>Last sign-in</th><th className="actions-col" /></tr>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>User type</th>
+              <th>Status</th>
+              <th>Last sign-in</th>
+              <th className="actions-col" />
+            </tr>
           </thead>
           <tbody>
-            {!rows && <tr><td colSpan={6} className="muted">Loading…</td></tr>}
-            {filtered?.length === 0 && <tr><td colSpan={6} className="muted">No users.</td></tr>}
+            {!rows && (
+              <tr>
+                <td colSpan={6} className="muted">
+                  Loading…
+                </td>
+              </tr>
+            )}
+            {filtered?.length === 0 && (
+              <tr>
+                <td colSpan={6} className="muted">
+                  No users.
+                </td>
+              </tr>
+            )}
             {filtered?.map((u) => {
               const isSelf = u.id === me.id;
               return (
                 <tr key={u.id}>
-                  <td>{u.name}{isSelf && <span className="muted small"> (you)</span>}</td>
+                  <td>
+                    {u.name}
+                    {isSelf && <span className="muted small"> (you)</span>}
+                  </td>
                   <td>{u.email}</td>
-                  <td><span className="role-badge">{u.user_type}</span></td>
-                  <td><span className={u.is_active ? 'badge on' : 'badge off'}>{u.is_active ? 'Active' : 'Disabled'}</span></td>
-                  <td className="muted small">{u.last_login_at ? dateTime(u.last_login_at) : 'Never'}</td>
+                  <td>
+                    <span className="role-badge">{u.user_type}</span>
+                  </td>
+                  <td>
+                    <span className={u.is_active ? 'badge on' : 'badge off'}>
+                      {u.is_active ? 'Active' : 'Disabled'}
+                    </span>
+                  </td>
+                  <td className="muted small">
+                    {u.last_login_at ? dateTime(u.last_login_at) : 'Never'}
+                  </td>
                   <td className="actions-col">
-                    <button type="button" className="btn ghost" onClick={() => setEditing(u)}>Edit</button>
+                    <button type="button" className="btn ghost" onClick={() => setEditing(u)}>
+                      Edit
+                    </button>
                     {!isSelf && (
                       <>
-                        <button type="button" className="btn ghost" onClick={() => toggleActive(u)}>{u.is_active ? 'Disable' : 'Enable'}</button>
-                        <button type="button" className="btn ghost danger" onClick={() => remove(u)}>Delete</button>
+                        <button type="button" className="btn ghost" onClick={() => toggleActive(u)}>
+                          {u.is_active ? 'Disable' : 'Enable'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn ghost danger"
+                          onClick={() => remove(u)}
+                        >
+                          Delete
+                        </button>
                       </>
                     )}
                   </td>

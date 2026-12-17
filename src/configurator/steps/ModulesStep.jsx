@@ -12,12 +12,15 @@ export default function ModulesStep() {
         d.modules = d.modules.filter((m) => m.module_id !== mod.id);
       } else if (existing) {
         existing.grade_ids = gradeIds;
-        Object.keys(existing.kit_overrides).forEach((k) => { if (!gradeIds.includes(Number(k))) delete existing.kit_overrides[k]; });
+        Object.keys(existing.kit_overrides).forEach((k) => {
+          if (!gradeIds.includes(Number(k))) delete existing.kit_overrides[k];
+        });
       } else {
         d.modules.push({
           module_id: mod.id,
           grade_ids: gradeIds,
-          students_per_kit: mod.recommended_students_per_kit || data.kitRatios[2]?.students_per_kit || 3,
+          students_per_kit:
+            mod.recommended_students_per_kit || data.kitRatios[2]?.students_per_kit || 3,
           kit_overrides: {},
         });
       }
@@ -25,7 +28,12 @@ export default function ModulesStep() {
 
   const toggleCell = (mod, gradeId) => {
     const cur = selectedFor(mod.id)?.grade_ids ?? [];
-    setGrades(mod, cur.includes(gradeId) ? cur.filter((x) => x !== gradeId) : [...cur, gradeId].sort((a, b) => a - b));
+    setGrades(
+      mod,
+      cur.includes(gradeId)
+        ? cur.filter((x) => x !== gradeId)
+        : [...cur, gradeId].sort((a, b) => a - b),
+    );
   };
   const toggleRow = (mod, on) => setGrades(mod, on ? [...mod.grade_ids] : []);
 
@@ -34,9 +42,14 @@ export default function ModulesStep() {
       <div className="page-head">
         <div>
           <h1>Select modules</h1>
-          <p className="muted">Tick the grades each module applies to. Greyed boxes are outside a module’s curated range.</p>
+          <p className="muted">
+            Tick the grades each module applies to. Greyed boxes are outside a module’s curated
+            range.
+          </p>
         </div>
-        <div className="total-line">Selected Modules: <strong>{state.modules.length}</strong></div>
+        <div className="total-line">
+          Selected Modules: <strong>{state.modules.length}</strong>
+        </div>
       </div>
 
       <div className="table-wrap matrix-wrap">
@@ -44,7 +57,11 @@ export default function ModulesStep() {
           <thead>
             <tr>
               <th className="mono">GRADES</th>
-              {data.grades.map((g) => <th key={g.id} className="cell">{g.grade_number}</th>)}
+              {data.grades.map((g) => (
+                <th key={g.id} className="cell">
+                  {g.grade_number}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

@@ -15,7 +15,11 @@ export default function UserForm({ row, types, isSelf, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
-  const set = (k) => (e) => setValues((v) => ({ ...v, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
+  const set = (k) => (e) =>
+    setValues((v) => ({
+      ...v,
+      [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value,
+    }));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -57,24 +61,51 @@ export default function UserForm({ row, types, isSelf, onClose, onSaved }) {
           error={errors.password}
           hint={isNew ? 'At least 8 characters' : 'Leave blank to keep the current password'}
         >
-          <input className="input" type="password" autoComplete="new-password" value={values.password} onChange={set('password')} />
+          <input
+            className="input"
+            type="password"
+            autoComplete="new-password"
+            value={values.password}
+            onChange={set('password')}
+          />
         </Field>
-        <Field label="User type" required error={errors.user_type} hint={isSelf ? 'You cannot change your own user type' : undefined}>
-          <select className="input" value={values.user_type} onChange={set('user_type')} disabled={isSelf}>
+        <Field
+          label="User type"
+          required
+          error={errors.user_type}
+          hint={isSelf ? 'You cannot change your own user type' : undefined}
+        >
+          <select
+            className="input"
+            value={values.user_type}
+            onChange={set('user_type')}
+            disabled={isSelf}
+          >
             {types.map((t) => (
-              <option key={t.id} value={t.name}>{t.name}</option>
+              <option key={t.id} value={t.name}>
+                {t.name}
+              </option>
             ))}
           </select>
         </Field>
         <label className="field check">
-          <input type="checkbox" checked={values.is_active} onChange={set('is_active')} disabled={isSelf} />
+          <input
+            type="checkbox"
+            checked={values.is_active}
+            onChange={set('is_active')}
+            disabled={isSelf}
+          />
           <span>Active</span>
           {isSelf && <span className="hint">You cannot deactivate your own account</span>}
         </label>
 
         <div className="modal-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn primary" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="btn primary" disabled={saving}>
+            {saving ? 'Saving…' : 'Save'}
+          </button>
         </div>
       </form>
     </div>

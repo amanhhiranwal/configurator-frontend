@@ -31,29 +31,56 @@ export default function QuoteTable({ quote }) {
     });
   }
   quote.infrastructure.lines.forEach((l) =>
-    rows.push({ key: `infra-${l.room}-${l.code}`, label: `Room ${l.room} · ${l.label}`, detail: 'Lab configuration', amount: l.amount, onRequest: !l.amount }),
+    rows.push({
+      key: `infra-${l.room}-${l.code}`,
+      label: `Room ${l.room} · ${l.label}`,
+      detail: 'Lab configuration',
+      amount: l.amount,
+      onRequest: !l.amount,
+    }),
   );
 
   return (
     <div className="table-wrap">
       <table className="quote-table">
         <thead>
-          <tr><th>Item</th><th>Details</th><th className="right">Amount</th></tr>
+          <tr>
+            <th>Item</th>
+            <th>Details</th>
+            <th className="right">Amount</th>
+          </tr>
         </thead>
         <tbody>
           {rows.map((r) => (
             <tr key={r.key}>
               <td>{r.label}</td>
               <td className="muted small">{r.detail}</td>
-              <td className="right mono">{r.missing ? 'Price not set' : r.onRequest ? 'On request' : inr(r.amount)}</td>
+              <td className="right mono">
+                {r.missing ? 'Price not set' : r.onRequest ? 'On request' : inr(r.amount)}
+              </td>
             </tr>
           ))}
-          {!rows.length && <tr><td colSpan={3} className="muted">Nothing priced yet.</td></tr>}
+          {!rows.length && (
+            <tr>
+              <td colSpan={3} className="muted">
+                Nothing priced yet.
+              </td>
+            </tr>
+          )}
         </tbody>
         <tfoot>
-          <tr><td colSpan={2}>Subtotal</td><td className="right mono">{inr(quote.subtotal)}</td></tr>
-          <tr><td colSpan={2}>GST {quote.gst_percent}%</td><td className="right mono">{inr(quote.gst_amount)}</td></tr>
-          <tr className="grand"><td colSpan={2}>Total estimate</td><td className="right mono">{inr(quote.total)}</td></tr>
+          <tr>
+            <td colSpan={2}>Subtotal</td>
+            <td className="right mono">{inr(quote.subtotal)}</td>
+          </tr>
+          <tr>
+            <td colSpan={2}>GST {quote.gst_percent}%</td>
+            <td className="right mono">{inr(quote.gst_amount)}</td>
+          </tr>
+          <tr className="grand">
+            <td colSpan={2}>Total estimate</td>
+            <td className="right mono">{inr(quote.total)}</td>
+          </tr>
         </tfoot>
       </table>
     </div>
