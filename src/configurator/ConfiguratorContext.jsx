@@ -7,8 +7,17 @@ const Ctx = createContext(null);
 export const useConfigurator = () => useContext(Ctx);
 
 export const emptyCustomer = {
-  first_name: '', last_name: '', email: '', phone: '', role_id: '', institution: '',
-  school_domain: '', board_id: '', location: '', timeline_id: '', comments: '',
+  first_name: '',
+  last_name: '',
+  email: '',
+  phone: '',
+  role_id: '',
+  institution: '',
+  school_domain: '',
+  board_id: '',
+  location: '',
+  timeline_id: '',
+  comments: '',
 };
 
 const initialState = (settings) => ({
@@ -22,7 +31,13 @@ const initialState = (settings) => ({
     assignments: [], // per room: [module_id]
     layoutKey: '',
   },
-  faculty: { include: true, on_site: true, off_site: false, sessions: Number(settings.free_faculty_sessions) || 2, teachers: 0 },
+  faculty: {
+    include: true,
+    on_site: true,
+    off_site: false,
+    sessions: Number(settings.free_faculty_sessions) || 2,
+    teachers: 0,
+  },
   infrastructure: { include: null, rooms: {} }, // include: null = not asked yet
 });
 
@@ -73,7 +88,10 @@ export function ConfiguratorProvider({ children }) {
   }, [data]);
 
   const maxPerRoom = Number(data?.settings.max_modules_per_room) || 2;
-  const moduleIds = useMemo(() => (state ? state.modules.map((m) => m.module_id).sort((a, b) => a - b) : []), [state]);
+  const moduleIds = useMemo(
+    () => (state ? state.modules.map((m) => m.module_id).sort((a, b) => a - b) : []),
+    [state],
+  );
   const minRooms = Math.max(1, Math.ceil(moduleIds.length / maxPerRoom));
 
   // Keep the lab layout in step with the selected modules / room count.
@@ -91,11 +109,17 @@ export function ConfiguratorProvider({ children }) {
   }, [state, moduleIds, minRooms, patch]);
 
   // Live estimate from the server (customer fields don't affect price, so exclude them from the trigger).
-  const priceKey = useMemo(() => (state ? JSON.stringify({ ...state, customer: null }) : ''), [state]);
+  const priceKey = useMemo(
+    () => (state ? JSON.stringify({ ...state, customer: null }) : ''),
+    [state],
+  );
   useEffect(() => {
     if (!state) return undefined;
     const t = setTimeout(() => {
-      configurator.estimate(state).then(setQuote).catch(() => {});
+      configurator
+        .estimate(state)
+        .then(setQuote)
+        .catch(() => {});
     }, 200);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -7,10 +7,17 @@ const SECTION_NAMES = 'ABCDEFGHIJ';
 
 function GradePicker({ grades, taken, onClose, onAdd }) {
   const [picked, setPicked] = useState([]);
-  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const toggle = (id) =>
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   return (
     <div className="modal-backdrop center" onMouseDown={onClose}>
-      <div className="modal grade-modal" role="dialog" aria-modal="true" aria-labelledby="grade-modal-title" onMouseDown={(e) => e.stopPropagation()}>
+      <div
+        className="modal grade-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="grade-modal-title"
+        onMouseDown={(e) => e.stopPropagation()}
+      >
         <h2 id="grade-modal-title">Select Grade To Add</h2>
         <p className="muted">You can select the grade from below.</p>
         <div className="grade-chips">
@@ -29,7 +36,14 @@ function GradePicker({ grades, taken, onClose, onAdd }) {
           ))}
         </div>
         <div className="modal-actions">
-          <button type="button" className="btn primary lg" disabled={!picked.length} onClick={() => onAdd(picked)}>Add &amp; Proceed</button>
+          <button
+            type="button"
+            className="btn primary lg"
+            disabled={!picked.length}
+            onClick={() => onAdd(picked)}
+          >
+            Add &amp; Proceed
+          </button>
         </div>
       </div>
     </div>
@@ -42,23 +56,35 @@ export default function StudentsStep() {
   const [collapsed, setCollapsed] = useState(() => new Set());
 
   const gradeOf = (id) => data.grades.find((g) => g.id === id);
-  const rows = [...state.grades].sort((a, b) => gradeOf(a.grade_id).grade_number - gradeOf(b.grade_id).grade_number);
+  const rows = [...state.grades].sort(
+    (a, b) => gradeOf(a.grade_id).grade_number - gradeOf(b.grade_id).grade_number,
+  );
   const taken = new Set(state.grades.map((g) => g.grade_id));
   const gradeName = (id) => gradeOf(id).name;
 
   const update = (gradeId, fn) => patch((d) => fn(d.grades.find((g) => g.grade_id === gradeId)));
   const intOrEmpty = (v) => (v === '' ? '' : Math.max(0, Math.floor(Number(v)) || 0));
-  const toggleCollapsed = (id) => setCollapsed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleCollapsed = (id) =>
+    setCollapsed((c) => {
+      const n = new Set(c);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
 
   const addGrades = (ids) => {
-    patch((d) => { ids.forEach((id) => d.grades.push({ grade_id: id, students: '', sections: [] })); });
+    patch((d) => {
+      ids.forEach((id) => d.grades.push({ grade_id: id, students: '', sections: [] }));
+    });
     setAdding(false);
   };
   const removeGrade = (id) =>
     patch((d) => {
       d.grades = d.grades.filter((g) => g.grade_id !== id);
       // a removed grade can no longer be part of a module's selection
-      d.modules.forEach((m) => { m.grade_ids = m.grade_ids.filter((x) => x !== id); });
+      d.modules.forEach((m) => {
+        m.grade_ids = m.grade_ids.filter((x) => x !== id);
+      });
       d.modules = d.modules.filter((m) => m.grade_ids.length);
     });
 
@@ -69,12 +95,19 @@ export default function StudentsStep() {
           <h1>Grades &amp; students</h1>
           <p className="muted">Grade 1 to Grade 12. Select the grades you need.</p>
         </div>
-        <button type="button" className="btn primary lg" disabled={taken.size >= data.grades.length} onClick={() => setAdding(true)}>
+        <button
+          type="button"
+          className="btn primary lg"
+          disabled={taken.size >= data.grades.length}
+          onClick={() => setAdding(true)}
+        >
           <IconPlus width={16} height={16} /> Add Grade
         </button>
       </div>
 
-      <div className="total-line">Total Students: <strong>{totalStudents(state.grades)}</strong></div>
+      <div className="total-line">
+        Total Students: <strong>{totalStudents(state.grades)}</strong>
+      </div>
 
       {rows.length === 0 && <div className="empty">No grades yet — use “Add Grade”.</div>}
 
@@ -92,7 +125,11 @@ export default function StudentsStep() {
                   aria-label={isOpen ? 'Collapse sections' : 'Expand sections'}
                   onClick={() => toggleCollapsed(g.grade_id)}
                 >
-                  {isOpen || !sectioned ? <IconMinus width={18} height={18} /> : <IconPlus width={18} height={18} />}
+                  {isOpen || !sectioned ? (
+                    <IconMinus width={18} height={18} />
+                  ) : (
+                    <IconPlus width={18} height={18} />
+                  )}
                 </button>
                 <strong className="grade-name">{gradeName(g.grade_id)}</strong>
               </div>
@@ -105,13 +142,21 @@ export default function StudentsStep() {
                   aria-label={`${gradeName(g.grade_id)} students`}
                   disabled={sectioned}
                   value={sectioned ? studentsForGrade(g) : g.students}
-                  onChange={(e) => update(g.grade_id, (x) => { x.students = intOrEmpty(e.target.value); })}
+                  onChange={(e) =>
+                    update(g.grade_id, (x) => {
+                      x.students = intOrEmpty(e.target.value);
+                    })
+                  }
                 />
                 {!sectioned ? (
                   <button
                     type="button"
                     className="link-btn"
-                    onClick={() => update(g.grade_id, (x) => { x.sections = [{ name: 'A', students: x.students || '' }]; })}
+                    onClick={() =>
+                      update(g.grade_id, (x) => {
+                        x.sections = [{ name: 'A', students: x.students || '' }];
+                      })
+                    }
                   >
                     <IconPlus width={16} height={16} /> Add Section Wise
                   </button>
@@ -119,12 +164,24 @@ export default function StudentsStep() {
                   <button
                     type="button"
                     className="link-btn"
-                    onClick={() => update(g.grade_id, (x) => { x.students = studentsForGrade(x) || ''; x.sections = []; })}
+                    onClick={() =>
+                      update(g.grade_id, (x) => {
+                        x.students = studentsForGrade(x) || '';
+                        x.sections = [];
+                      })
+                    }
                   >
                     Use single count
                   </button>
                 )}
-                <button type="button" className="btn ghost danger" aria-label={`Remove ${gradeName(g.grade_id)}`} onClick={() => removeGrade(g.grade_id)}>✕</button>
+                <button
+                  type="button"
+                  className="btn ghost danger"
+                  aria-label={`Remove ${gradeName(g.grade_id)}`}
+                  onClick={() => removeGrade(g.grade_id)}
+                >
+                  ✕
+                </button>
               </div>
             </div>
 
@@ -139,13 +196,22 @@ export default function StudentsStep() {
                       min="0"
                       placeholder="00"
                       value={s.students}
-                      onChange={(e) => update(g.grade_id, (x) => { x.sections[i].students = intOrEmpty(e.target.value); })}
+                      onChange={(e) =>
+                        update(g.grade_id, (x) => {
+                          x.sections[i].students = intOrEmpty(e.target.value);
+                        })
+                      }
                     />
                     <button
                       type="button"
                       className="btn ghost danger"
                       aria-label={`Remove section ${s.name}`}
-                      onClick={() => update(g.grade_id, (x) => { x.sections.splice(i, 1); if (!x.sections.length) x.students = ''; })}
+                      onClick={() =>
+                        update(g.grade_id, (x) => {
+                          x.sections.splice(i, 1);
+                          if (!x.sections.length) x.students = '';
+                        })
+                      }
                     >
                       ✕
                     </button>
@@ -155,7 +221,11 @@ export default function StudentsStep() {
                   <button
                     type="button"
                     className="link-btn"
-                    onClick={() => update(g.grade_id, (x) => { x.sections.push({ name: SECTION_NAMES[x.sections.length], students: '' }); })}
+                    onClick={() =>
+                      update(g.grade_id, (x) => {
+                        x.sections.push({ name: SECTION_NAMES[x.sections.length], students: '' });
+                      })
+                    }
                   >
                     <IconPlus width={16} height={16} /> Add section
                   </button>
@@ -166,7 +236,14 @@ export default function StudentsStep() {
         );
       })}
 
-      {adding && <GradePicker grades={data.grades} taken={taken} onClose={() => setAdding(false)} onAdd={addGrades} />}
+      {adding && (
+        <GradePicker
+          grades={data.grades}
+          taken={taken}
+          onClose={() => setAdding(false)}
+          onAdd={addGrades}
+        />
+      )}
     </section>
   );
 }

@@ -4,7 +4,10 @@ import { api } from '../api.js';
 function initialValues(master, row) {
   const v = {};
   for (const f of master.fields) {
-    v[f.name] = row.id !== undefined ? row[f.name] ?? '' : f.default ?? (f.type === 'boolean' ? false : '');
+    v[f.name] =
+      row.id !== undefined
+        ? (row[f.name] ?? '')
+        : (f.default ?? (f.type === 'boolean' ? false : ''));
   }
   for (const l of master.links) v[l.name] = row[l.name] ?? [];
   return v;
@@ -22,7 +25,9 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
   const toggleLink = (name, id) =>
     setValues((v) => ({
       ...v,
-      [name]: v[name].includes(id) ? v[name].filter((x) => x !== id) : [...v[name], id].sort((a, b) => a - b),
+      [name]: v[name].includes(id)
+        ? v[name].filter((x) => x !== id)
+        : [...v[name], id].sort((a, b) => a - b),
     }));
 
   const submit = async (e) => {
@@ -35,7 +40,8 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
       else await api.update(master.key, row.id, values);
       onSaved();
     } catch (err) {
-      if (err.details && typeof err.details === 'object' && !err.details.constraint) setErrors(err.details);
+      if (err.details && typeof err.details === 'object' && !err.details.constraint)
+        setErrors(err.details);
       setFormError(err.message);
       setSaving(false);
     }
@@ -44,7 +50,9 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
       <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
-        <h2>{isNew ? `Add ${master.singular.toLowerCase()}` : `Edit ${master.singular.toLowerCase()}`}</h2>
+        <h2>
+          {isNew ? `Add ${master.singular.toLowerCase()}` : `Edit ${master.singular.toLowerCase()}`}
+        </h2>
 
         {formError && <div className="alert">{formError}</div>}
 
@@ -52,7 +60,11 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
           <label key={f.name} className={f.type === 'boolean' ? 'field check' : 'field'}>
             {f.type === 'boolean' ? (
               <>
-                <input type="checkbox" checked={!!values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={!!values[f.name]}
+                  onChange={(e) => set(f.name, e.target.checked)}
+                />
                 <span>{f.label}</span>
               </>
             ) : (
@@ -62,12 +74,23 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
                   {f.required && ' *'}
                 </span>
                 {f.type === 'textarea' ? (
-                  <textarea className="input" rows={3} value={values[f.name]} onChange={(e) => set(f.name, e.target.value)} />
+                  <textarea
+                    className="input"
+                    rows={3}
+                    value={values[f.name]}
+                    onChange={(e) => set(f.name, e.target.value)}
+                  />
                 ) : f.type === 'select' ? (
-                  <select className="input" value={values[f.name]} onChange={(e) => set(f.name, e.target.value)}>
+                  <select
+                    className="input"
+                    value={values[f.name]}
+                    onChange={(e) => set(f.name, e.target.value)}
+                  >
                     <option value="">Select…</option>
                     {f.options.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
                     ))}
                   </select>
                 ) : (
@@ -95,8 +118,15 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
               <span className="label">{l.label}</span>
               <div className="chips">
                 {(refs[l.ref] ?? []).map((opt) => (
-                  <label key={opt.id} className={values[l.name].includes(opt.id) ? 'chip on' : 'chip'}>
-                    <input type="checkbox" checked={values[l.name].includes(opt.id)} onChange={() => toggleLink(l.name, opt.id)} />
+                  <label
+                    key={opt.id}
+                    className={values[l.name].includes(opt.id) ? 'chip on' : 'chip'}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={values[l.name].includes(opt.id)}
+                      onChange={() => toggleLink(l.name, opt.id)}
+                    />
                     {String(opt[target.displayField]).replace(/^Grade /, '')}
                   </label>
                 ))}
@@ -106,7 +136,9 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
         })}
 
         <div className="modal-actions">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" onClick={onClose}>
+            Cancel
+          </button>
           <button type="submit" className="btn primary" disabled={saving}>
             {saving ? 'Saving…' : 'Save'}
           </button>

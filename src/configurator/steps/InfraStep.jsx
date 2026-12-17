@@ -20,7 +20,10 @@ export default function InfraStep({ item }) {
 
       {labs.assignments.map((_, room) => (
         <div key={room} className="room-block">
-          <div className="room-sub mono">Room {pad2(room + 1)} · {labs.students_per_room} students · {labs.workstations_per_room} workstations</div>
+          <div className="room-sub mono">
+            Room {pad2(room + 1)} · {labs.students_per_room} students · {labs.workstations_per_room}{' '}
+            workstations
+          </div>
           <div className="card">
             <CheckRow
               checked={!!state.infrastructure.rooms[room]?.[item.code]}

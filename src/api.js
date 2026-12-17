@@ -15,13 +15,18 @@ export const tokenStore = {
 
 // AuthContext registers a callback so an expired/invalid token drops the user back to the login page.
 let onUnauthorized = () => {};
-export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
+export const setUnauthorizedHandler = (fn) => {
+  onUnauthorized = fn;
+};
 
 async function request(path, options = {}) {
   const token = tokenStore.get();
   const res = await fetch(`/api${path}`, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
   if (res.status === 204) return null;
