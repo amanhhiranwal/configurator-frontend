@@ -1986,3 +1986,86 @@ a.btn.primary {
 .app-side .logo {
   margin-left: 20px;
 }
+
+/* ---------- students step: Figma match (grade cards + sections panel) ---------- */
+.grade-row {
+  padding: 16px 18px; 
+}
+.grade-controls .input.num,
+.section-col .input.num {
+  width: 64px;
+  height: 48px; 
+}
+
+.sections-panel {
+  border-top: 1px solid var(--line);
+  padding: 16px 18px 20px; 
+}
+.sections-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.section-cols {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 22px;
+}
+.section-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.section-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.section-col-head .mono {
+  font-family: var(--sans); 
+  font-size: 14px;
+  color: #444;
+}
+.section-x {
+  all: unset;
+  cursor: pointer;
+  line-height: 1;
+  padding: 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.section-x:hover {
+  color: var(--danger);
+}
+.section-x:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+/* ---------- responsive fixes (keep at the very end of the file) ---------- */
+@media (max-width: 860px) {
+  .app-side {
+    width: 64px;
+  }
+  .side-link {
+    justify-content: center;
+    padding: 14px 0;
+  }
+  .dash-head {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .train-head {
+    display: none;
+  }
+  .grade-controls {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+.tabs {
+  overflow-y: hidden;
+}

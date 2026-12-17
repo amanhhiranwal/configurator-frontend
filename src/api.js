@@ -65,6 +65,15 @@ export const configurator = {
 export const api = {
   meta: () => request('/masters'),
   list: (master) => request(`/masters/${master}`),
+  listPage: (master, { search, sort, dir, page, pageSize }) => {
+    const qs = new URLSearchParams({ page, pageSize });
+    if (search) qs.set('search', search);
+    if (sort) {
+      qs.set('sort', sort);
+      qs.set('dir', dir);
+    }
+    return request(`/masters/${master}?${qs}`);
+  },
   create: (master, body) => request(`/masters/${master}`, { method: 'POST', body }),
   update: (master, id, body) => request(`/masters/${master}/${id}`, { method: 'PUT', body }),
   remove: (master, id) => request(`/masters/${master}/${id}`, { method: 'DELETE' }),

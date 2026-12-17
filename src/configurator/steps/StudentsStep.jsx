@@ -114,6 +114,19 @@ export default function StudentsStep() {
       {rows.map((g) => {
         const sectioned = g.sections.length > 0;
         const isOpen = !collapsed.has(g.grade_id);
+        const addSection = () =>
+          update(g.grade_id, (x) => {
+            x.sections.push({ name: SECTION_NAMES[x.sections.length], students: '' });
+          });
+        const removeSection = (i) =>
+          update(g.grade_id, (x) => {
+            x.sections.splice(i, 1);
+            x.sections.forEach((s, j) => {
+              s.name = SECTION_NAMES[j]; 
+            });
+            if (!x.sections.length) x.students = '';
+          });
+
         return (
           <div key={g.grade_id} className="grade-card">
             <div className="grade-row">
@@ -164,14 +177,14 @@ export default function StudentsStep() {
                   <button
                     type="button"
                     className="link-btn"
-                    onClick={() =>
-                      update(g.grade_id, (x) => {
-                        x.students = studentsForGrade(x) || '';
-                        x.sections = [];
-                      })
-                    }
+                    onClick={() => toggleCollapsed(g.grade_id)}
                   >
-                    Use single count
+                    {isOpen ? (
+                      <IconMinus width={16} height={16} />
+                    ) : (
+                      <IconPlus width={16} height={16} />
+                    )}{' '}
+                    {isOpen ? 'Hide Sections' : 'Show Sections'}
                   </button>
                 )}
                 <button
@@ -186,50 +199,45 @@ export default function StudentsStep() {
             </div>
 
             {sectioned && isOpen && (
-              <div className="sections">
-                {g.sections.map((s, i) => (
-                  <div key={i} className="section-row">
-                    <span className="mono">Section {s.name}</span>
-                    <input
-                      className="input num"
-                      type="number"
-                      min="0"
-                      placeholder="00"
-                      value={s.students}
-                      onChange={(e) =>
-                        update(g.grade_id, (x) => {
-                          x.sections[i].students = intOrEmpty(e.target.value);
-                        })
-                      }
-                    />
-                    <button
-                      type="button"
-                      className="btn ghost danger"
-                      aria-label={`Remove section ${s.name}`}
-                      onClick={() =>
-                        update(g.grade_id, (x) => {
-                          x.sections.splice(i, 1);
-                          if (!x.sections.length) x.students = '';
-                        })
-                      }
-                    >
-                      ✕
+              <div className="sections-panel">
+                <div className="sections-head">
+                  <span className="muted">Students per section</span>
+                  {g.sections.length < SECTION_NAMES.length && (
+                    <button type="button" className="link-btn" onClick={addSection}>
+                      <IconPlus width={16} height={16} /> Add Section Wise
                     </button>
-                  </div>
-                ))}
-                {g.sections.length < SECTION_NAMES.length && (
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() =>
-                      update(g.grade_id, (x) => {
-                        x.sections.push({ name: SECTION_NAMES[x.sections.length], students: '' });
-                      })
-                    }
-                  >
-                    <IconPlus width={16} height={16} /> Add section
-                  </button>
-                )}
+                  )}
+                </div>
+                <div className="section-cols">
+                  {g.sections.map((s, i) => (
+                    <div key={i} className="section-col">
+                      <div className="section-col-head">
+                        <span className="mono">{s.name}:</span>
+                        <button
+                          type="button"
+                          className="section-x"
+                          aria-label={`Remove section ${s.name}`}
+                          onClick={() => removeSection(i)}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                      <input
+                        className="input num"
+                        type="number"
+                        min="0"
+                        placeholder="00"
+                        aria-label={`Section ${s.name} students`}
+                        value={s.students}
+                        onChange={(e) =>
+                          update(g.grade_id, (x) => {
+                            x.sections[i].students = intOrEmpty(e.target.value);
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>

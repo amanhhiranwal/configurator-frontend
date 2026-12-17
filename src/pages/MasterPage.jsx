@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import MasterForm from '../components/MasterForm.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
+
+const PAGE_SIZE = 10;
 
 function formatCell(field, value) {
   if (value === null || value === undefined || value === '')
@@ -15,57 +17,87 @@ function formatCell(field, value) {
   return String(value);
 }
 
-export default function MasterPage({ masters }) {
+export default function MasterPage(props) {
   const { key } = useParams();
+  return <MasterPageInner key={key} masterKey={key} {...props} />;
+}
+
+function MasterPageInner({ masters, masterKey }) {
   const canWrite = useAuth().can('masters:write');
-  const master = masters.find((m) => m.key === key);
+  const master = masters.find((m) => m.key === masterKey);
 
   const [rows, setRows] = useState([]);
+  const [total, setTotal] = useState(0);
   const [refs, setRefs] = useState({}); // other masters needed by link fields
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState(null); // null | {} (new) | row
+  const [sort, setSort] = useState(null);
+  const [dir, setDir] = useState('asc');
+  const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState(null); 
+  const reqId = useRef(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    if (!master || !master.links.length) return;
+    Promise.all(master.links.map((l) => api.list(l.ref)))
+      .then((refData) =>
+        setRefs(Object.fromEntries(master.links.map((l, i) => [l.ref, refData[i]]))),
+      )
+      .catch((e) => setError(e.message));
+  }, [master]);
 
   const load = useCallback(async () => {
     if (!master) return;
+    const id = ++reqId.current;
     setLoading(true);
     setError('');
     try {
-      const [data, ...refData] = await Promise.all([
-        api.list(master.key),
-        ...master.links.map((l) => api.list(l.ref)),
-      ]);
-      setRows(data);
-      setRefs(Object.fromEntries(master.links.map((l, i) => [l.ref, refData[i]])));
+      const data = await api.listPage(master.key, {
+        search,
+        sort,
+        dir,
+        page,
+        pageSize: PAGE_SIZE,
+      });
+      if (id !== reqId.current) return;
+      setRows(data.rows);
+      setTotal(data.total);
+      if (data.page !== page) setPage(data.page);
     } catch (e) {
-      setError(e.message);
+      if (id === reqId.current) setError(e.message);
     } finally {
-      setLoading(false);
+      if (id === reqId.current) setLoading(false);
     }
-  }, [master]);
+  }, [master, search, sort, dir, page]);
 
   useEffect(() => {
-    setSearch('');
-    setEditing(null);
     load();
   }, [load]);
 
   const columns = useMemo(() => master?.fields.filter((f) => !f.hideInTable) ?? [], [master]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter((r) =>
-      columns.some((c) =>
-        String(r[c.name] ?? '')
-          .toLowerCase()
-          .includes(q),
-      ),
-    );
-  }, [rows, columns, search]);
-
   if (!master) return <p>Unknown master.</p>;
+
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  const toggleSort = (name) => {
+    if (sort === name) setDir((d) => (d === 'asc' ? 'desc' : 'asc'));
+    else {
+      setSort(name);
+      setDir('asc');
+    }
+    setPage(1);
+  };
 
   const handleDelete = async (row) => {
     if (!window.confirm(`Delete "${row[master.displayField]}"? This cannot be undone.`)) return;
@@ -90,19 +122,21 @@ export default function MasterPage({ masters }) {
     );
   };
 
+  const colSpan = columns.length + master.links.length + 1;
+
   return (
     <section>
       <div className="page-head">
         <div>
           <h1>{master.label}</h1>
-          <p className="muted mono">{rows.length} records</p>
+          <p className="muted mono">{total} records</p>
         </div>
         <div className="page-actions">
           <input
             className="input search"
             placeholder="Search…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
           />
           {canWrite && (
             <button className="btn primary" onClick={() => setEditing({})}>
@@ -119,7 +153,17 @@ export default function MasterPage({ masters }) {
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c.name}>{c.label}</th>
+                <th
+                  key={c.name}
+                  onClick={() => toggleSort(c.name)}
+                  style={{ cursor: 'pointer', userSelect: 'none' }}
+                  aria-sort={
+                    sort === c.name ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'
+                  }
+                >
+                  {c.label}
+                  {sort === c.name ? (dir === 'asc' ? ' ▲' : ' ▼') : ''}
+                </th>
               ))}
               {master.links.map((l) => (
                 <th key={l.name}>{l.label}</th>
@@ -130,20 +174,20 @@ export default function MasterPage({ masters }) {
           <tbody>
             {loading && (
               <tr>
-                <td colSpan={columns.length + master.links.length + 1} className="muted">
+                <td colSpan={colSpan} className="muted">
                   Loading…
                 </td>
               </tr>
             )}
-            {!loading && filtered.length === 0 && (
+            {!loading && rows.length === 0 && (
               <tr>
-                <td colSpan={columns.length + master.links.length + 1} className="muted">
+                <td colSpan={colSpan} className="muted">
                   No records.
                 </td>
               </tr>
             )}
             {!loading &&
-              filtered.map((row) => (
+              rows.map((row) => (
                 <tr key={row.id}>
                   {columns.map((c) => (
                     <td key={c.name}>{formatCell(c, row[c.name])}</td>
@@ -169,6 +213,34 @@ export default function MasterPage({ masters }) {
               ))}
           </tbody>
         </table>
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'center',
+          gap: 12,
+          marginTop: 12,
+        }}
+      >
+        <span className="muted mono">
+          Page {page} of {pages}
+        </span>
+        <button
+          className="btn ghost"
+          disabled={page <= 1 || loading}
+          onClick={() => setPage((p) => p - 1)}
+        >
+          Previous
+        </button>
+        <button
+          className="btn ghost"
+          disabled={page >= pages || loading}
+          onClick={() => setPage((p) => p + 1)}
+        >
+          Next
+        </button>
       </div>
 
       {editing && (
