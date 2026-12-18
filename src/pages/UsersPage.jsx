@@ -4,9 +4,10 @@ import { useAuth } from '../auth/AuthContext.jsx';
 import { Alert } from '../components/ui.jsx';
 import UserForm from '../components/UserForm.jsx';
 import { dateTime } from '../lib/format.js';
+import { TableEmpty, TableError, TableSkeleton } from '../components/TableStates.jsx';
 
 export default function UsersPage() {
-  const { user: me } = useAuth();
+  const { user: me, refresh } = useAuth();
   const [rows, setRows] = useState(null);
   const [types, setTypes] = useState([]);
   const [error, setError] = useState('');
@@ -27,6 +28,12 @@ export default function UsersPage() {
     load();
   }, [load]);
 
+  const failed = !rows && Boolean(error);
+  const retry = () => {
+    setError('');
+    load();
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!rows || !q) return rows;
@@ -46,6 +53,13 @@ export default function UsersPage() {
   };
 
   const toggleActive = (u) => act(() => usersApi.update(u.id, { is_active: !u.is_active }));
+  const sendReset = (u) => {
+    if (!window.confirm(`Send a password reset link to ${u.email}?`)) return;
+    return act(async () => {
+      await usersApi.sendReset(u.id);
+      window.alert(`Reset link sent to ${u.email}`);
+    });
+  };
   const remove = (u) => {
     if (
       !window.confirm(
@@ -76,7 +90,7 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <Alert>{error}</Alert>
+      <Alert>{failed ? '' : error}</Alert>
 
       <div className="table-wrap">
         <table>
@@ -91,19 +105,25 @@ export default function UsersPage() {
             </tr>
           </thead>
           <tbody>
-            {!rows && (
-              <tr>
-                <td colSpan={6} className="muted">
-                  Loading…
-                </td>
-              </tr>
-            )}
+            {!rows && !error && <TableSkeleton rows={5} cols={6} />}
+            {failed && <TableError colSpan={6} message={error} onRetry={retry} />}
             {filtered?.length === 0 && (
-              <tr>
-                <td colSpan={6} className="muted">
-                  No users.
-                </td>
-              </tr>
+              <TableEmpty
+                colSpan={6}
+                title={search ? `No users match “${search}”` : 'No users yet'}
+                message={search ? 'Try a different keyword.' : 'Add a user to get started.'}
+                action={
+                  search ? (
+                    <button type="button" className="btn ghost" onClick={() => setSearch('')}>
+                      Clear search
+                    </button>
+                  ) : (
+                    <button type="button" className="btn primary" onClick={() => setEditing(null)}>
+                      + Add user
+                    </button>
+                  )
+                }
+              />
             )}
             {filtered?.map((u) => {
               const isSelf = u.id === me.id;
@@ -134,6 +154,11 @@ export default function UsersPage() {
                         <button type="button" className="btn ghost" onClick={() => toggleActive(u)}>
                           {u.is_active ? 'Disable' : 'Enable'}
                         </button>
+                        {u.is_active && (
+                          <button type="button" className="btn ghost" onClick={() => sendReset(u)}>
+                            Reset link
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn ghost danger"
@@ -158,6 +183,7 @@ export default function UsersPage() {
           isSelf={editing?.id === me.id}
           onClose={() => setEditing(undefined)}
           onSaved={() => {
+            if (editing?.id === me.id) refresh();
             setEditing(undefined);
             load();
           }}

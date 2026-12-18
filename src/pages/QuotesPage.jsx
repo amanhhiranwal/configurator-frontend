@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { configurator } from '../api.js';
 import { timeAgo } from '../lib/format.js';
-import { Alert } from '../components/ui.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { IconArrowRight } from '../components/icons.jsx';
+import { TableEmpty, TableError, TableSkeleton } from '../components/TableStates.jsx';
 
 export const STATUS = {
   submitted: { label: 'Completed', cls: 'full' },
@@ -22,8 +22,9 @@ export function StatusBadge({ status }) {
   );
 }
 
-export function ConfigurationsTable({ rows, seeAll, error }) {
+export function ConfigurationsTable({ rows, seeAll, error, onRetry }) {
   const navigate = useNavigate();
+  const { can } = useAuth();
   const cols = seeAll ? 7 : 6;
   return (
     <div className="table-wrap">
@@ -40,19 +41,25 @@ export function ConfigurationsTable({ rows, seeAll, error }) {
           </tr>
         </thead>
         <tbody>
-          {!rows && !error && (
-            <tr>
-              <td colSpan={cols} className="muted">
-                Loading…
-              </td>
-            </tr>
-          )}
+          {!rows && !error && <TableSkeleton rows={4} cols={cols} />}
+          {!rows && error && <TableError colSpan={cols} message={error} onRetry={onRetry} />}
           {rows?.length === 0 && (
-            <tr>
-              <td colSpan={cols} className="muted">
-                No configurations yet.
-              </td>
-            </tr>
+            <TableEmpty
+              colSpan={cols}
+              title="No configurations yet"
+              message={
+                can('configurator:use')
+                  ? 'Configure your first lab to see it here.'
+                  : 'Saved configurations will show up here.'
+              }
+              action={
+                can('configurator:use') && (
+                  <Link className="btn primary" to="/configurator">
+                    Configure a Lab
+                  </Link>
+                )
+              }
+            />
           )}
           {rows?.map((r) => (
             <tr key={r.id} className="clickable" onClick={() => navigate(`/quotes/${r.id}`)}>
@@ -92,12 +99,17 @@ export default function QuotesPage() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     configurator
       .list()
       .then(setRows)
       .catch((e) => setError(e.message));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
     <section>
@@ -112,8 +124,7 @@ export default function QuotesPage() {
           </Link>
         )}
       </div>
-      <Alert>{error}</Alert>
-      <ConfigurationsTable rows={rows} seeAll={seeAll} error={error} />
+      <ConfigurationsTable rows={rows} seeAll={seeAll} error={error} onRetry={load} />
     </section>
   );
 }

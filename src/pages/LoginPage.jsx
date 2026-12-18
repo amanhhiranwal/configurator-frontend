@@ -1,6 +1,6 @@
 import Logo from '../components/Logo.jsx';
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Alert, Field } from '../components/ui.jsx';
 
@@ -14,6 +14,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   const from = location.state?.from || '/dashboard';
+  const notice = location.state?.expired ? 'Your session has expired. Please sign in again.' : '';
+  <Alert>{error || notice}</Alert>;
   if (!loading && user) return <Navigate to={from} replace />;
 
   const submit = async (e) => {
@@ -60,6 +62,9 @@ export default function LoginPage() {
         <button type="submit" className="btn primary block" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        <p className="small">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
       </form>
     </div>
   );

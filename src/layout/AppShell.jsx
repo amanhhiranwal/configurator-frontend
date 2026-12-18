@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import Logo from '../components/Logo.jsx';
 import {
@@ -13,6 +13,7 @@ import {
   IconWand,
 } from '../components/icons.jsx';
 import { MASTER_GROUPS, groupForKey } from './navGroups.js';
+import ChangePasswordModal from '../components/ChangePasswordModal.jsx';
 
 const initials = (name = '') =>
   name
@@ -30,6 +31,8 @@ function useTitle(seeAll) {
     return { title: 'Configuration', trail: [configs, 'Details'] };
   if (pathname.startsWith('/quotes')) return { title: configs, trail: [configs] };
   if (pathname.startsWith('/users')) return { title: 'Users', trail: ['Users'] };
+  if (pathname.startsWith('/users')) return { title: 'Users', trail: ['Users'] };
+  if (pathname.startsWith('/audit-log')) return { title: 'Audit Log', trail: ['Audit Log'] };
   if (pathname.startsWith('/masters')) {
     const group = groupForKey(pathname.split('/')[2]) ?? MASTER_GROUPS[0];
     return { title: group.label, trail: [group.label] };
@@ -44,8 +47,25 @@ export default function AppShell() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
+  const navigate = useNavigate();
+  const [pwOpen, setPwOpen] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setNavOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const onKey = (e) => e.key === 'Escape' && setNavOpen(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
   useEffect(() => {
     if (!open) return undefined;
     const close = (e) => !menuRef.current?.contains(e.target) && setOpen(false);
@@ -61,7 +81,8 @@ export default function AppShell() {
 
   return (
     <div className="app">
-      <aside className="app-side">
+      {navOpen && <div className="side-backdrop" onClick={() => setNavOpen(false)} />}
+      <aside className={navOpen ? 'app-side open' : 'app-side'}>
         <Logo />
         <nav className="side-nav">
           <NavLink to="/dashboard" className={link}>
@@ -89,14 +110,41 @@ export default function AppShell() {
               <span>Users</span>
             </NavLink>
           )}
+          {can('audit:read') && (
+            <NavLink to="/audit-log" className={link}>
+              <IconFolder />
+              <span>Audit Log</span>
+            </NavLink>
+          )}
         </nav>
       </aside>
 
       <div className="app-main">
         <header className="app-head">
-          <div>
-            <div className="app-title">{title}</div>
-            <div className="crumbs">Workspace{trail.map((t) => ` / ${t}`).join('')}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <button
+              type="button"
+              className="menu-btn"
+              aria-label="Open menu"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen(true)}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div>
+              <div className="app-title">{title}</div>
+              <div className="crumbs">Workspace{trail.map((t) => ` / ${t}`).join('')}</div>
+            </div>
           </div>
           <div className="head-right">
             <button
@@ -124,7 +172,23 @@ export default function AppShell() {
                     <span className="muted small">{user.email}</span>
                     <span className="role-badge">{user.user_type}</span>
                   </div>
-                  <button type="button" className="menu-item" role="menuitem" onClick={logout}>
+                  <button
+                    type="button"
+                    className="menu-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setOpen(false);
+                      setPwOpen(true);
+                    }}
+                  >
+                    <IconGear /> Change password
+                  </button>
+                  <button
+                    type="button"
+                    className="menu-item"
+                    role="menuitem"
+                    onClick={handleLogout}
+                  >
                     <IconLogout /> Sign out
                   </button>
                 </div>
@@ -136,6 +200,7 @@ export default function AppShell() {
           <Outlet />
         </main>
       </div>
+      {pwOpen && <ChangePasswordModal onClose={() => setPwOpen(false)} />}
     </div>
   );
 }

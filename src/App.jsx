@@ -10,12 +10,17 @@ import { AuthProvider } from './auth/AuthContext.jsx';
 import { RequireAuth, RequirePermission } from './auth/guards.jsx';
 import { ConfiguratorProvider } from './configurator/ConfiguratorContext.jsx';
 import ConfiguratorLayout from './configurator/Layout.jsx';
+import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
+import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
+import AuditLogPage from './pages/AuditLogPage.jsx';
 
 export default function App() {
   return (
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/quotes/:id" element={<QuoteDetailPage />} />
           <Route
@@ -36,6 +41,14 @@ export default function App() {
               element={
                 <RequirePermission permission="users:manage">
                   <UsersPage />
+                </RequirePermission>
+              }
+            />
+            <Route
+              path="/audit-log"
+              element={
+                <RequirePermission permission="audit:read">
+                  <AuditLogPage />
                 </RequirePermission>
               }
             />

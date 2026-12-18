@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { configurator } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -22,12 +22,18 @@ export default function QuoteDetailPage() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
+    setQ(null);
     configurator
       .get(id)
       .then(setQ)
       .catch((e) => setError(e.message));
   }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   useEffect(() => {
     if (!can('configurator:use')) return;
@@ -52,16 +58,32 @@ export default function QuoteDetailPage() {
       <div className="dt-page">
         <div className="dt-wrap">
           <Alert>{error}</Alert>
-          <Link className="btn" to="/dashboard">
-            Back to dashboard
-          </Link>
+          <div className="row-gap">
+            <button type="button" className="btn primary" onClick={load}>
+              Try again
+            </button>
+            <Link className="btn" to="/dashboard">
+              Back to dashboard
+            </Link>
+          </div>
         </div>
       </div>
     );
   if (!q)
     return (
-      <div className="dt-page">
-        <div className="dt-wrap muted">Loading…</div>
+      <div className="dt-page" aria-busy="true">
+        <div className="dt-wrap">
+          <span
+            className="skeleton"
+            style={{ display: 'block', width: '55%', height: 32, marginBottom: 12 }}
+          />
+          <span className="skeleton" style={{ display: 'block', width: '35%', marginBottom: 24 }} />
+          <span
+            className="skeleton"
+            style={{ display: 'block', width: '100%', height: 90, marginBottom: 16 }}
+          />
+          <span className="skeleton" style={{ display: 'block', width: '100%', height: 160 }} />
+        </div>
       </div>
     );
 

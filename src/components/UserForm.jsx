@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { users } from '../api.js';
 import { Alert, Field } from './ui.jsx';
 
@@ -20,6 +20,12 @@ export default function UserForm({ row, types, isSelf, onClose, onSaved }) {
       ...v,
       [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value,
     }));
+
+    useEffect(() => {
+  const onKey = (e) => e.key === 'Escape' && onClose();
+  document.addEventListener('keydown', onKey);
+  return () => document.removeEventListener('keydown', onKey);
+}, [onClose]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -45,7 +51,7 @@ export default function UserForm({ row, types, isSelf, onClose, onSaved }) {
 
   return (
     <div className="modal-backdrop" onMouseDown={onClose}>
-      <form className="modal" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
+      <form className="modal" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()} onSubmit={submit}>
         <h2>{isNew ? 'Add user' : 'Edit user'}</h2>
         <Alert>{formError}</Alert>
 

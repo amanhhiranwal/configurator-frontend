@@ -29,6 +29,10 @@ async function request(path, options = {}) {
     },
     body: options.body ? JSON.stringify(options.body) : undefined,
   });
+
+  const fresh = res.headers.get('X-Refreshed-Token');
+  if (fresh && token && tokenStore.get() === token) tokenStore.set(fresh);
+
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && path !== '/auth/login') {
@@ -44,6 +48,9 @@ export const auth = {
   me: () => request('/auth/me'),
   changePassword: (current_password, new_password) =>
     request('/auth/change-password', { method: 'POST', body: { current_password, new_password } }),
+  forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: { email } }),
+  resetPassword: (token, new_password) =>
+    request('/auth/reset-password', { method: 'POST', body: { token, new_password } }),
 };
 
 export const users = {
@@ -52,6 +59,7 @@ export const users = {
   create: (body) => request('/users', { method: 'POST', body }),
   update: (id, body) => request(`/users/${id}`, { method: 'PUT', body }),
   remove: (id) => request(`/users/${id}`, { method: 'DELETE' }),
+  sendReset: (id) => request(`/users/${id}/send-reset`, { method: 'POST' }),
 };
 
 export const configurator = {
@@ -77,4 +85,15 @@ export const api = {
   create: (master, body) => request(`/masters/${master}`, { method: 'POST', body }),
   update: (master, id, body) => request(`/masters/${master}/${id}`, { method: 'PUT', body }),
   remove: (master, id) => request(`/masters/${master}/${id}`, { method: 'DELETE' }),
+};
+
+export const audit = {
+  list: ({ page, pageSize, entityType, action, from, to }) => {
+    const qs = new URLSearchParams({ page, pageSize });
+    if (entityType) qs.set('entityType', entityType);
+    if (action) qs.set('action', action);
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    return request(`/audit-logs?${qs}`);
+  },
 };

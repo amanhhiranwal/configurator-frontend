@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import MasterForm from '../components/MasterForm.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { TableEmpty, TableError, TableSkeleton } from '../components/TableStates.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -36,7 +37,7 @@ function MasterPageInner({ masters, masterKey }) {
   const [sort, setSort] = useState(null);
   const [dir, setDir] = useState('asc');
   const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState(null); 
+  const [editing, setEditing] = useState(null);
   const reqId = useRef(0);
 
   useEffect(() => {
@@ -89,6 +90,7 @@ function MasterPageInner({ masters, masterKey }) {
   if (!master) return <p>Unknown master.</p>;
 
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const failed = Boolean(error) && rows.length === 0;
 
   const toggleSort = (name) => {
     if (sort === name) setDir((d) => (d === 'asc' ? 'desc' : 'asc'));
@@ -146,7 +148,14 @@ function MasterPageInner({ masters, masterKey }) {
         </div>
       </div>
 
-      {error && <div className="alert">{error}</div>}
+      {error && !failed && (
+        <div className="alert" role="alert">
+          {error}{' '}
+          <button className="btn ghost" onClick={load}>
+            Try again
+          </button>
+        </div>
+      )}
 
       <div className="table-wrap">
         <table>
@@ -172,20 +181,40 @@ function MasterPageInner({ masters, masterKey }) {
             </tr>
           </thead>
           <tbody>
-            {loading && (
-              <tr>
-                <td colSpan={colSpan} className="muted">
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {!loading && rows.length === 0 && (
-              <tr>
-                <td colSpan={colSpan} className="muted">
-                  No records.
-                </td>
-              </tr>
-            )}
+            {loading && <TableSkeleton rows={5} cols={colSpan} />}
+            {!loading && failed && <TableError colSpan={colSpan} message={error} onRetry={load} />}
+            {!loading &&
+              !error &&
+              rows.length === 0 &&
+              (search ? (
+                <TableEmpty
+                  colSpan={colSpan}
+                  title={`No results for “${search}”`}
+                  message="Try a different keyword."
+                  action={
+                    <button className="btn ghost" onClick={() => setSearchInput('')}>
+                      Clear search
+                    </button>
+                  }
+                />
+              ) : (
+                <TableEmpty
+                  colSpan={colSpan}
+                  title={`No ${master.label.toLowerCase()} yet`}
+                  message={
+                    canWrite
+                      ? `Add your first ${master.singular.toLowerCase()} to get started.`
+                      : 'Nothing to show here yet.'
+                  }
+                  action={
+                    canWrite && (
+                      <button className="btn primary" onClick={() => setEditing({})}>
+                        + Add {master.singular.toLowerCase()}
+                      </button>
+                    )
+                  }
+                />
+              ))}
             {!loading &&
               rows.map((row) => (
                 <tr key={row.id}>

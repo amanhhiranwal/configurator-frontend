@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { configurator } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
-import { Alert } from '../components/ui.jsx';
 import { IconArrowRight } from '../components/icons.jsx';
 import { ConfigurationsTable } from './QuotesPage.jsx';
 
@@ -12,12 +11,17 @@ export default function DashboardPage() {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError('');
     configurator
       .list()
       .then(setRows)
       .catch((e) => setError(e.message));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   return (
     <section>
@@ -41,8 +45,7 @@ export default function DashboardPage() {
           View all <IconArrowRight width={16} height={16} />
         </Link>
       </div>
-      <Alert>{error}</Alert>
-      <ConfigurationsTable rows={rows?.slice(0, 5)} seeAll={seeAll} error={error} />
+      <ConfigurationsTable rows={rows?.slice(0, 5)} seeAll={seeAll} error={error} onRetry={load} />
     </section>
   );
 }
