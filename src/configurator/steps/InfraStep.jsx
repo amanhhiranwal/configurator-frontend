@@ -1,11 +1,17 @@
 import { useConfigurator } from '../ConfiguratorContext.jsx';
 import { CheckRow } from '../../components/ui.jsx';
 import { inr, pad2 } from '../../lib/format.js';
+import OuterWallStep from './OuterWallStep.jsx';
+import ThemeDoorStep from './ThemeDoorStep.jsx';
+import InternalThemeStep from './InternalThemeStep.jsx';
 
 // One screen per lab-configuration master (Outer Wall / Theme Door / Internal Theme), one block per room.
 export default function InfraStep({ item }) {
   const { state, patch } = useConfigurator();
   const { labs } = state;
+  if (item.code === 'outer_wall') return <OuterWallStep item={item} />;
+  if (item.code === 'theme_door') return <ThemeDoorStep item={item} />;
+  if (item.code === 'internal_theme') return <InternalThemeStep item={item} />;
 
   const toggle = (room, on) =>
     patch((d) => {

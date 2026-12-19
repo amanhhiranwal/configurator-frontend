@@ -66,11 +66,11 @@ export function ConfiguratorProvider({ children }) {
         setState(saved?.customer ? saved : initialState(d.settings));
       })
       .catch((e) => setError(e.message));
-  }, []);
+  }, [STORAGE_KEY]);
 
   useEffect(() => {
     if (state) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state]);
+  }, [state, STORAGE_KEY]);
 
   // Mutate a deep copy: patch((draft) => { draft.customer.email = '…' })
   const patch = useCallback((fn) => {
@@ -85,7 +85,7 @@ export function ConfiguratorProvider({ children }) {
     localStorage.removeItem(STORAGE_KEY);
     setQuote(null);
     setState(initialState(data.settings));
-  }, [data]);
+  }, [data, STORAGE_KEY]);
 
   const maxPerRoom = Number(data?.settings.max_modules_per_room) || 2;
   const moduleIds = useMemo(
@@ -94,7 +94,6 @@ export function ConfiguratorProvider({ children }) {
   );
   const minRooms = Math.max(1, Math.ceil(moduleIds.length / maxPerRoom));
 
-  // Keep the lab layout in step with the selected modules / room count.
   useEffect(() => {
     if (!state) return;
     const rooms = Math.max(state.labs.rooms, minRooms);
@@ -108,7 +107,6 @@ export function ConfiguratorProvider({ children }) {
     }
   }, [state, moduleIds, minRooms, patch]);
 
-  // Live estimate from the server (customer fields don't affect price, so exclude them from the trigger).
   const priceKey = useMemo(
     () => (state ? JSON.stringify({ ...state, customer: null }) : ''),
     [state],
