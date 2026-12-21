@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+import { api, uploadModuleImage } from '../api.js';
 
 function initialValues(master, row) {
   const v = {};
@@ -19,6 +19,26 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const upload = async (name, e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const fail = (msg) => setErrors((x) => ({ ...x, [name]: msg }));
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type))
+      return fail('Only PNG, JPG or WEBP images are allowed');
+    if (file.size > 2 * 1024 * 1024) return fail('Image must be 2 MB or smaller');
+    fail('');
+    setUploading(true);
+    try {
+      set(name, await uploadModuleImage(file));
+    } catch (err) {
+      fail(err.message);
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const set = (name, value) => setValues((v) => ({ ...v, [name]: value }));
 
@@ -73,7 +93,32 @@ export default function MasterForm({ master, masters, refs, row, onClose, onSave
                   {f.label}
                   {f.required && ' *'}
                 </span>
-                {f.type === 'textarea' ? (
+                {f.type === 'image' ? (
+                  <>
+                    <input
+                      className="input"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      disabled={uploading}
+                      onChange={(e) => upload(f.name, e)}
+                    />
+                    {uploading && <span className="hint">Uploading…</span>}
+                    {values[f.name] && (
+                      <>
+                        <img
+                          src={values[f.name]}
+                          alt=""
+                          width={80}
+                          height={80}
+                          style={{ objectFit: 'cover' }}
+                        />
+                        <button type="button" className="btn" onClick={() => set(f.name, '')}>
+                          Remove image
+                        </button>
+                      </>
+                    )}
+                  </>
+                ) : f.type === 'textarea' ? (
                   <textarea
                     className="input"
                     rows={3}

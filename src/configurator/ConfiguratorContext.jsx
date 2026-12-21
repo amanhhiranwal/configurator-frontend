@@ -51,7 +51,7 @@ function loadDraft(key) {
 
 export function ConfiguratorProvider({ children }) {
   const { user } = useAuth();
-  const STORAGE_KEY = `configurator.draft.v1.u${user.id}`; // drafts are per signed-in user
+  const STORAGE_KEY = `configurator.draft.v2.u${user.id}`; // drafts are per signed-in user
   const [data, setData] = useState(null);
   const [state, setState] = useState(null);
   const [quote, setQuote] = useState(null);
@@ -68,10 +68,6 @@ export function ConfiguratorProvider({ children }) {
       .catch((e) => setError(e.message));
   }, [STORAGE_KEY]);
 
-  useEffect(() => {
-    if (state) localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  }, [state, STORAGE_KEY]);
-
   // Mutate a deep copy: patch((draft) => { draft.customer.email = '…' })
   const patch = useCallback((fn) => {
     setState((s) => {
@@ -80,6 +76,21 @@ export function ConfiguratorProvider({ children }) {
       return draft;
     });
   }, []);
+
+  const saveDraft = useCallback(() => {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}, [state, STORAGE_KEY]);
+
+const restoreDraft = useCallback(() => {
+  if (!data) return;
+  const saved = loadDraft(STORAGE_KEY);
+  setState(saved?.customer ? saved : initialState(data.settings));
+}, [data, STORAGE_KEY]);
 
   const reset = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
@@ -123,6 +134,6 @@ export function ConfiguratorProvider({ children }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [priceKey]);
 
-  const value = { data, state, quote, patch, reset, error, minRooms, maxPerRoom };
+  const value = { data, state, quote, patch, reset, saveDraft, restoreDraft, error, minRooms, maxPerRoom };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

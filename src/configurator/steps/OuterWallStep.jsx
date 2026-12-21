@@ -276,7 +276,7 @@ export function OpeningCard({ label, value, onHeight, onWidth }) {
         />
       </div>
     </div>
-  );
+  ); 
 }
 
 export const makeDefaults = () => ({
@@ -286,7 +286,7 @@ export const makeDefaults = () => ({
   doors: [emptyOpening()],
   windowList: [],
   color: '#f1f1f1',
-  graphicId: GRAPHICS[0]?.id ?? null,
+  graphicId: null,
   customGraphic: null,
 });
 

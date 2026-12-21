@@ -18,7 +18,7 @@ export default function QuoteDetailPage() {
   const { id } = useParams();
   const { can } = useAuth();
   const [q, setQ] = useState(null);
-  const [grades, setGrades] = useState(null); // grade id -> grade number (only for display)
+  const [grades, setGrades] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -203,7 +203,7 @@ export default function QuoteDetailPage() {
                           {infra.map((x) => (
                             <Row
                               key={x.code}
-                              k={x.label}
+                              k={x.label}               
                               v={x.amount ? inr(x.amount) : 'On request'}
                             />
                           ))}

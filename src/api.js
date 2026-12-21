@@ -70,6 +70,25 @@ export const configurator = {
   get: (id) => request(`/configurator/configurations/${id}`),
 };
 
+export async function uploadModuleImage(file) {
+  const res = await fetch('/api/masters/modules/image', {
+    method: 'POST',
+    headers: {
+      'Content-Type': file.type,
+      Authorization: `Bearer ${tokenStore.get()}`,
+    },
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if(res.status === 401){
+    tokenStore.clear();
+    onUnauthorized();
+  }
+  if(!res.ok) throw new ApiError(data.error || 'Upload failed', res.status);
+  return data.url;
+} 
+
+
 export const api = {
   meta: () => request('/masters'),
   list: (master) => request(`/masters/${master}`),

@@ -31,9 +31,15 @@ const SCREENS = {
 export default function Layout() {
   const { screen } = useParams();
   const navigate = useNavigate();
-  const { data, state, quote, error, patch } = useConfigurator();
+  const { data, state, quote, error, patch, saveDraft, restoreDraft } = useConfigurator();
   const [problem, setProblem] = useState(null);
   const [askInfra, setAskInfra] = useState(false);
+
+  const [savedState, setSavedState] = useState(null);
+  const isSaved = savedState !== null && savedState === state;
+
+  // wizard se bahar jaate hi unsaved changes hata do
+  useEffect(() => () => restoreDraft(), [restoreDraft]);
 
   useEffect(() => {
     setProblem(null);
@@ -74,6 +80,11 @@ export default function Layout() {
     });
     setAskInfra(false);
     goTo(include ? `infra-${data.labItems[0].code}` : 'review');
+  };
+
+  const handleSaveDraft = () => {
+    if (saveDraft()) setSavedState(state);
+    else setProblem({ message: 'Could not save the draft. Please try again.' });
   };
 
   return (
@@ -153,10 +164,15 @@ export default function Layout() {
               </div>
             )}
             {!isPricing && (
-              <button type="button" className="btn primary lg" onClick={next}>
-                {current.id === 'review' ? 'Continue to pricing' : 'Continue'}{' '}
-                <IconArrowRight width={16} height={16} />
-              </button>
+              <>
+                <button type="button" className="btn lg" onClick={handleSaveDraft}>
+                  {isSaved ? 'Draft saved ✓' : 'Save as draft'}
+                </button>
+                <button type="button" className="btn primary lg" onClick={next}>
+                  {current.id === 'review' ? 'Continue to pricing' : 'Continue'}{' '}
+                  <IconArrowRight width={16} height={16} />
+                </button>
+              </>
             )}
           </footer>
         </main>

@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { assetUrl } from '../assetUrl.js';
 
 export function Field({ label, error, hint, children, required }) {
   return (
@@ -86,7 +87,7 @@ export function ModuleThumb({ module, size = 56 }) {
     .toUpperCase();
   const hue = [...module.name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   return module.image_url ? (
-    <img className="thumb" src={module.image_url} alt="" style={{ width: size, height: size }} />
+    <img className="thumb" src={assetUrl(module.image_url)} alt="" style={{ width: size, height: size }} />
   ) : (
     <span
       className="thumb"
