@@ -11,9 +11,11 @@ import {
   IconLogout,
   IconUsers,
   IconWand,
+  IconProposal,
 } from '../components/icons.jsx';
 import { MASTER_GROUPS, groupForKey } from './navGroups.js';
 import ChangePasswordModal from '../components/ChangePasswordModal.jsx';
+import NotificationBell from './NotificationBell.jsx';
 
 const initials = (name = '') =>
   name
@@ -29,6 +31,7 @@ function useTitle(seeAll) {
   if (pathname.startsWith('/dashboard')) return { title: 'Dashboard', trail: ['Dashboard'] };
   if (pathname.startsWith('/quotes/'))
     return { title: 'Configuration', trail: [configs, 'Details'] };
+  if (pathname.startsWith('/proposals')) return { title: 'Proposals', trail: ['Proposals'] };
   if (pathname.startsWith('/quotes')) return { title: configs, trail: [configs] };
   if (pathname.startsWith('/users')) return { title: 'Users', trail: ['Users'] };
   if (pathname.startsWith('/users')) return { title: 'Users', trail: ['Users'] };
@@ -93,6 +96,12 @@ export default function AppShell() {
             <IconFolder />
             <span>{seeAll ? 'All Configurations' : 'My Configurations'}</span>
           </NavLink>
+          {can('proposals:read_own') && (
+            <NavLink to="/proposals" className={link}>
+              <IconProposal />
+              <span>Proposal</span>
+            </NavLink>
+          )}
           {can('masters:read') &&
             MASTER_GROUPS.map((g) => (
               <NavLink
@@ -147,14 +156,10 @@ export default function AppShell() {
             </div>
           </div>
           <div className="head-right">
-            <button
-              type="button"
-              className="icon-btn"
-              aria-label="Notifications"
-              title="No new notifications"
-            >
+            <NotificationBell>
               <IconBell />
-            </button>
+            </NotificationBell>
+
             <div className="menu-wrap" ref={menuRef}>
               <button
                 type="button"

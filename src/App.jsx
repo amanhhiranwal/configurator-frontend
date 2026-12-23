@@ -13,6 +13,7 @@ import ConfiguratorLayout from './configurator/Layout.jsx';
 import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
 import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
 import AuditLogPage from './pages/AuditLogPage.jsx';
+import ProposalsPage from './pages/ProposalsPage.jsx';
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/shared/:token" element={<QuoteDetailPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/quotes/:id" element={<QuoteDetailPage />} />
           <Route
@@ -36,6 +38,14 @@ export default function App() {
           <Route element={<AppShell />}>
             <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/quotes" element={<QuotesPage />} />
+            <Route
+              path="/proposals"
+              element={
+                <RequirePermission permission="proposals:read_own">
+                  <ProposalsPage />
+                </RequirePermission>
+              }
+            />
             <Route
               path="/users"
               element={

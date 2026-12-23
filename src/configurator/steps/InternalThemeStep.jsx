@@ -7,6 +7,7 @@ import {
   WALL_COLORS,
   GRAPHIC_COLORS,
 } from './roomShared.jsx';
+import { useConfigurator } from '../ConfiguratorContext.jsx';
 
 const DEFAULTS = { wall: WALL_COLORS[2], panel: GRAPHIC_COLORS[0] };
 
@@ -166,16 +167,40 @@ function InternalRoom({ wall, panel, length, width, height }) {
 }
 
 function Form({ room }) {
+  const { data, state, patch } = useConfigurator();
   const { geo, update } = useRoomGeo(room);
   const [theme, set] = useRoomTheme('internal_theme', DEFAULTS, room);
+  const finishes = data.finishes || [];
+  const selected = state.labs.finishes?.[room];
+
+  const setFinish = (e) => {
+    const picked = finishes.find((f) => f.id === Number(e.target.value));
+    patch((d) => {
+      d.labs.finishes ??= [];
+      d.labs.finishes[room] = picked ? { id: picked.id, name: picked.name } : null;
+    });
+  };
+
   return (
     <>
       <RoomGeoFields geo={geo} update={update} />
       <SwatchRow title="Wall color" colors={WALL_COLORS} value={theme.wall} onChange={(v) => set('wall', v)} />
       <SwatchRow title="Graphic" colors={GRAPHIC_COLORS} value={theme.panel} onChange={(v) => set('panel', v)} />
+      <div className="ow-group">
+        <div className="muted small ow-group-title">Finish</div>
+        <select className="input" aria-label="Finish" value={selected?.id ?? ''} onChange={setFinish}>
+          <option value="">Select finish</option>
+          {finishes.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </div>
     </>
   );
 }
+
 
 function Preview({ room }) {
   const { geo } = useRoomGeo(room);

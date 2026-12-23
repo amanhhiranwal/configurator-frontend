@@ -30,6 +30,13 @@ export const IconDashboard = icon(
 export const IconFolder = icon(
   <path d="M3.5 6.5a1 1 0 0 1 1-1h4.2l2 2.2h8.8a1 1 0 0 1 1 1v9.3a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" />,
 );
+export const IconProposal = icon(
+  <>
+    <path d="M3.5 5.5h13.5v13H5.5a2 2 0 0 1-2-2z" />
+    <path d="M17 9h3.5v7.5a2 2 0 0 1-3.5 1.3" />
+    <path d="M6.5 8.5h3.5V12H6.5zM12.5 9h1.5M12.5 12h1.5M6.5 15.5H14" />
+  </>,
+);
 export const IconCube = icon(
   <>
     <path d="M12 3 4 7.5v9L12 21l8-4.5v-9z" />

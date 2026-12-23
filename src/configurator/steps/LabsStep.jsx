@@ -56,7 +56,7 @@ export default function LabsStep() {
             min="1"
             value={labs.students_per_room}
             onChange={setNum('students_per_room')}
-          />
+          /> 
         </label>
         <label className="card pad alloc">
           <strong>Workstations:</strong>

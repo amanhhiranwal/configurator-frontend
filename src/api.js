@@ -23,6 +23,7 @@ async function request(path, options = {}) {
   const token = tokenStore.get();
   const res = await fetch(`/api${path}`, {
     ...options,
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -35,7 +36,7 @@ async function request(path, options = {}) {
 
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
-  if (res.status === 401 && path !== '/auth/login') {
+    if (res.status === 401 && path !== '/auth/login' && tokenStore.get() === token) {
     tokenStore.clear();
     onUnauthorized();
   }
@@ -115,4 +116,38 @@ export const audit = {
     if (to) qs.set('to', to);
     return request(`/audit-logs?${qs}`);
   },
+};
+
+export const notifications = {
+  list: () => request('/notifications'),
+  markRead: (id) => request('/notifications/read', { method: 'POST', body: { id } }),
+};
+
+export const proposals = {
+  list: () => request('/proposals'),
+  create: (configurationId) =>
+    request('/proposals', { method: 'POST', body: { configuration_id: configurationId } }),
+};
+
+export async function downloadProposalPdf({ id, reference }) {
+  const res = await fetch(`/api/proposals/${id}/pdf`, {
+    headers: { Authorization: `Bearer ${tokenStore.get()}` },
+  });
+  if (res.status === 401) {
+    tokenStore.clear();
+    onUnauthorized();
+  }
+  if (!res.ok) throw new ApiError('Could not download the proposal', res.status);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${reference}.pdf`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export const shares = {
+  view: (token) => request(`/shared/${token}`),
+  create: (id) => request(`/configurator/configurations/${id}/share`, { method: 'POST' }),
+  revoke: (id) => request(`/configurator/configurations/${id}/share`, { method: 'DELETE'}),
 };

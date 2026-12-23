@@ -1,55 +1,102 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { configurator } from '../api.js';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Alert } from '../components/ui.jsx';
 import { studentsForGrade } from '../lib/calc.js';
-import { dateTime, inr } from '../lib/format.js';
-
-const Row = ({ k, v }) => (
-  <div className="dt-row">
-    <span className="muted">{k}</span>
-    <span className="right">{v}</span>
-  </div>
-);
-const Sub = ({ children }) => <div className="dt-sub">{children}</div>;
-
+import { inr } from '../lib/format.js';
+import LabBody, { Row } from '../components/LabBody.jsx';
+import { configurator, proposals, downloadProposalPdf, shares } from '../api.js';
 export default function QuoteDetailPage() {
-  const { id } = useParams();
+  const { id, token } = useParams();
   const { can } = useAuth();
   const [q, setQ] = useState(null);
   const [grades, setGrades] = useState(null);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [view, setView] = useState('2d');
+  const [proposal, setProposal] = useState(null);
+  const [generating, setGenerating] = useState(false);
+  const [proposalError, setProposalError] = useState('');
+  const shared = !!token;
+  const [hasLink, setHasLink] = useState(false);
 
   const load = useCallback(() => {
     setError('');
     setQ(null);
-    configurator
-      .get(id)
-      .then(setQ)
+    (shared ? shares.view(token) : configurator.get(id))
+      .then((d) => {
+        setQ(d);
+        setHasLink(!!d.share_id);
+      })
       .catch((e) => setError(e.message));
-  }, [id]);
+  }, [id, token, shared]);
 
   useEffect(() => {
     load();
   }, [load]);
 
   useEffect(() => {
-    if (!can('configurator:use')) return;
+    if (shared || !can('configurator:use')) return;
     configurator
       .bootstrap()
       .then((d) => setGrades(Object.fromEntries(d.grades.map((g) => [g.id, g.grade_number]))))
       .catch(() => {});
-  }, [can]);
+  }, [can, shared]);
+
+  useEffect(() => {
+    if (shared || !can('proposals:create')) return;
+    proposals
+      .list()
+      .then((all) => setProposal(all.find((p) => p.configuration_id === Number(id)) ?? null))
+      .catch(() => {});
+  }, [id, can, shared]);
+
+  useEffect(() => {
+    if (!can('proposals:create')) return;
+    proposals
+      .list()
+      .then((all) => setProposal(all.find((p) => p.configuration_id === Number(id)) ?? null))
+      .catch(() => {});
+  }, [id, can]);
+
+  const generate = async () => {
+    setGenerating(true);
+    setProposalError('');
+    try {
+      const saved = await proposals.create(q.id);
+      setProposal(saved);
+      await downloadProposalPdf(saved);
+    } catch (e) {
+      setProposalError(e.message);
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const share = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      window.prompt('Copy this link', window.location.href);
+      const { token: t } = await shares.create(id);
+      const url = `${window.location.origin}/shared/${t}`;
+      setHasLink(true);
+      try {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        window.prompt('Copy this link', url);
+      }
+    } catch (e) {
+      window.alert(e.message);
+    }
+  };
+
+  const revoke = async () => {
+    if (!window.confirm('Revoke all shared links for this configuration?')) return;
+    try {
+      await shares.revoke(id);
+      setHasLink(false);
+    } catch (e) {
+      window.alert(e.message);
     }
   };
 
@@ -62,9 +109,11 @@ export default function QuoteDetailPage() {
             <button type="button" className="btn primary" onClick={load}>
               Try again
             </button>
-            <Link className="btn" to="/dashboard">
-              Back to dashboard
-            </Link>
+            {!shared && (
+              <Link className="btn" to="/dashboard">
+                Back to dashboard
+              </Link>
+            )}
           </div>
         </div>
       </div>
@@ -89,10 +138,11 @@ export default function QuoteDetailPage() {
 
   const { quote, state } = q;
   const place = [q.institution, q.location].filter(Boolean).join(' · ');
+  const gradeMap = shared ? q.grade_numbers : grades;
   const gradeNos = (ids) =>
-    grades
+    gradeMap
       ? ids
-          .map((g) => grades[g])
+          .map((g) => gradeMap[g])
           .filter(Boolean)
           .join(', ')
       : '';
@@ -116,27 +166,44 @@ export default function QuoteDetailPage() {
               MASTERS
             </span>
           </div>
-          <Link className="btn" to="/dashboard">
-            Back to dashboard
-          </Link>
+          {shared ? (
+            <span className="status">Shared configuration</span>
+          ) : (
+            <Link className="btn" to="/dashboard">
+              Back to dashboard
+            </Link>
+          )}
         </header>
 
-        <h1 className="dt-title">Your Makerspace Configuration</h1>
-        <p className="muted small dt-place">
-          {place}{' '}
-          <span className="dt-ref mono">
-            · {q.reference} · Saved {dateTime(q.created_at)}
-          </span>
-        </p>
+        <h1 className="dt-title">
+          {shared
+            ? `Makerspace Configuration for ${q.institution}`
+            : 'Your Makerspace Configuration'}
+        </h1>
+        <p className="muted small dt-place">{shared ? 'Prepared by Makerspace Masters' : place}</p>
 
-        <div className="row-gap dt-actions">
-          <button type="button" className="btn primary" onClick={() => window.print()}>
-            Generate Proposal
-          </button>
-          <button type="button" className="btn" onClick={share}>
-            {copied ? 'Link copied' : 'Share Configuration'}
-          </button>
-        </div>
+        {!shared && (
+          <div className="row-gap dt-actions">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={generate}
+              disabled={generating || !can('proposals:create')}
+            >
+              {generating ? 'Preparing...' : proposal ? 'Download Proposal' : 'Generate Proposal'}
+            </button>
+            <button type="button" className="btn" onClick={share}>
+              {copied ? 'Link copied' : 'Share Configuration'}
+            </button>
+            {hasLink && (
+              <button type="button" className="btn danger" onClick={revoke}>
+                Revoke Link
+              </button>
+            )}
+          </div>
+        )}
+
+        {proposalError && <Alert>{proposalError}</Alert>}
 
         <div className="dt-stats">
           {stats.map((s) => (
@@ -150,6 +217,19 @@ export default function QuoteDetailPage() {
         {quote.warnings?.length > 0 && (
           <div className="alert warning">{quote.warnings.join(' · ')}</div>
         )}
+
+        <div className="dt-toggle">
+          {['2d', '3d'].map((v) => (
+            <button
+              key={v}
+              type="button"
+              className={view === v ? 'on' : ''}
+              onClick={() => setView(v)}
+            >
+              {v.toUpperCase()}
+            </button>
+          ))}
+        </div>
 
         {quote.modules.map((m) => {
           const entry = state.modules.find((x) => x.module_id === m.module_id);
@@ -175,41 +255,22 @@ export default function QuoteDetailPage() {
                         {m.price_missing ? 'Price not set' : inr(l.amount)}
                       </strong>
                     </div>
-                    <div className="dt-lab-body">
-                      <Row
-                        k="Students"
-                        v={`${students}${gradeNos(entry?.grade_ids ?? []) ? ` (Grades ${gradeNos(entry.grade_ids)})` : ''}`}
-                      />
-                      {state.labs?.workstations_per_room ? (
-                        <Row k="Workstations" v={state.labs.workstations_per_room} />
-                      ) : null}
-                      <Row
-                        k="Room"
-                        v={
-                          state.labs?.students_per_room
-                            ? `Room ${l.room} · ${state.labs.students_per_room} students`
-                            : `Room ${l.room}`
-                        }
-                      />
-                      <Sub>KITS</Sub>
+                    <LabBody
+                      state={state}
+                      room={l.room}
+                      students={students}
+                      grades={gradeNos(entry?.grade_ids ?? [])}
+                      ratio={m.students_per_kit}
+                      view={view}
+                      infra={infra.map((x) => ({ ...x, price: inr(x.amount) }))}
+                    >
+                      <div className="dt-sub">KITS</div>
                       <Row
                         k={`${m.name} student kit · 1 kit per ${m.students_per_kit}`}
                         v={`×${l.kits}`}
                       />
                       <Row k="Kit price" v={m.price_missing ? 'Not set' : inr(m.kit_unit_price)} />
-                      {infra.length > 0 && (
-                        <>
-                          <Sub>LAB CONFIGURATION</Sub>
-                          {infra.map((x) => (
-                            <Row
-                              key={x.code}
-                              k={x.label}               
-                              v={x.amount ? inr(x.amount) : 'On request'}
-                            />
-                          ))}
-                        </>
-                      )}
-                    </div>
+                    </LabBody>
                   </div>
                 );
               })}
@@ -247,19 +308,21 @@ export default function QuoteDetailPage() {
           </section>
         )}
 
-        <section className="dt-module">
-          <div className="dt-module-label mono">CUSTOMER</div>
-          <div className="card dt-lab">
-            <div className="dt-lab-body">
-              <Row k="Name" v={`${q.first_name} ${q.last_name ?? ''}`.trim()} />
-              <Row k="Email" v={q.email} />
-              {q.phone && <Row k="Phone" v={q.phone} />}
-              <Row k="Role · Board" v={[q.role, q.board].filter(Boolean).join(' · ') || '—'} />
-              <Row k="Timeline" v={q.timeline || '—'} />
-              {q.comments && <Row k="Comments" v={q.comments} />}
+        {!shared && (
+          <section className="dt-module">
+            <div className="dt-module-label mono">CUSTOMER</div>
+            <div className="card dt-lab">
+              <div className="dt-lab-body">
+                <Row k="Name" v={`${q.first_name} ${q.last_name ?? ''}`.trim()} />
+                <Row k="Email" v={q.email} />
+                {q.phone && <Row k="Phone" v={q.phone} />}
+                <Row k="Role · Board" v={[q.role, q.board].filter(Boolean).join(' · ') || '—'} />
+                <Row k="Timeline" v={q.timeline || '—'} />
+                {q.comments && <Row k="Comments" v={q.comments} />}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         <aside className="card dt-total">
           <div className="pq-sum-row">

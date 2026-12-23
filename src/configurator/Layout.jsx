@@ -38,7 +38,6 @@ export default function Layout() {
   const [savedState, setSavedState] = useState(null);
   const isSaved = savedState !== null && savedState === state;
 
-  // wizard se bahar jaate hi unsaved changes hata do
   useEffect(() => () => restoreDraft(), [restoreDraft]);
 
   useEffect(() => {

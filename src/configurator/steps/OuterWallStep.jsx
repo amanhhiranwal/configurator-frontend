@@ -14,7 +14,7 @@ const graphicFiles = import.meta.glob('../../assets/graphic-*.{png,jpg,jpeg,webp
   import: 'default',
 });
 
-const GRAPHICS = Object.entries(graphicFiles)
+export const GRAPHICS = Object.entries(graphicFiles)
   .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
   .map(([, src], i) => ({
     id: `graphic-${i + 1}`,

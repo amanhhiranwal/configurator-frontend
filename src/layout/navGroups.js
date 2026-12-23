@@ -5,7 +5,7 @@ export const MASTER_GROUPS = [
     id: 'kits',
     label: 'Kits & Components',
     to: '/masters/kit_ratios',
-    keys: ['kit_ratios', 'lab_config_items', 'training_modes'],
+    keys: ['kit_ratios', 'lab_config_items', 'training_modes', 'finishes'],
   },
   {
     id: 'settings',
