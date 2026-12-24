@@ -2424,3 +2424,44 @@ th {
     grid-template-columns: minmax(0,1fr);
   }
 }
+
+@media (max-width: 760px) {
+  .wizard {
+    height: 100vh;
+    height: 100dvh;
+  }
+  .wiz-top {
+    height: 56px;
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .wiz-top .logo-word {
+    font-size: 17px;
+  }
+  .wiz-top .logo-sub{
+    font-size: 5.5px;
+  }
+  .wiz-title{
+    font-size: 13px;
+    line-height: 1.2;
+    min-width: 0;
+  }
+  .wiz-step {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .wiz-top .btn {
+    padding: 7px 12px;
+  }
+  .wiz-scroll{
+    padding: 16px;
+  }
+  .wiz-foot {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .wiz-foot .btn {
+    padding: 9px 12px;
+    white-space: nowrap;
+  }
+}
