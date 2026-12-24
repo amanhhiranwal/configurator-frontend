@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState, useRef } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useConfigurator } from './ConfiguratorContext.jsx';
 import { buildFlow, validate } from './flow.js';
 import PricingPanel from './PricingPanel.jsx';
@@ -31,14 +31,27 @@ const SCREENS = {
 export default function Layout() {
   const { screen } = useParams();
   const navigate = useNavigate();
-  const { data, state, quote, error, patch, saveDraft, restoreDraft } = useConfigurator();
+  const { data, state, quote, error, patch, saveDraft, open } = useConfigurator();
   const [problem, setProblem] = useState(null);
   const [askInfra, setAskInfra] = useState(false);
 
   const [savedState, setSavedState] = useState(null);
   const isSaved = savedState !== null && savedState === state;
 
-  useEffect(() => () => restoreDraft(), [restoreDraft]);
+  const { search } = useLocation();
+  const draftParam = new URLSearchParams(search).get('draft');
+  const opened = useRef(false);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!data || opened.current) return;
+    opened.current = true;
+    open(draftParam).then((saved) => {
+      setReady(true);
+      if (draftParam && saved?.screen)
+        navigate(`/configurator/${saved.screen}?draft=${draftParam}`, { replace: true });
+    });
+  }, [data, open, draftParam, navigate]);
 
   useEffect(() => {
     setProblem(null);
@@ -51,7 +64,8 @@ export default function Layout() {
         <Alert>Could not load the configurator: {error}</Alert>
       </div>
     );
-  if (!data || !state) return <div className="center-page muted">Loading configurator…</div>;
+  if (!data || !state || !ready)
+    return <div className="center-page muted">Loading configurator…</div>;
 
   const flow = buildFlow(data, state);
   const idx = flow.screens.findIndex((s) => s.id === screen);
@@ -63,7 +77,7 @@ export default function Layout() {
   const isPricing = current.id === 'pricing';
   const noPanel = isPricing || current.id === 'review'; // the Figma shows these two full-width
 
-  const goTo = (id) => navigate(`/configurator/${id}`);
+  const goTo = (id) => navigate(`/configurator/${id}${search}`);
   const back = () => idx > 0 && goTo(flow.screens[idx - 1].id);
 
   const next = () => {
@@ -81,9 +95,11 @@ export default function Layout() {
     goTo(include ? `infra-${data.labItems[0].code}` : 'review');
   };
 
-  const handleSaveDraft = () => {
-    if (saveDraft()) setSavedState(state);
-    else setProblem({ message: 'Could not save the draft. Please try again.' });
+  const handleSaveDraft = async () => {
+    const id = await saveDraft(current.id);
+    if (!id) return setProblem({ message: 'Could not save the draft. Please try again.' });
+    setSavedState(state);
+    navigate(`/configurator/${current.id}?draft=${id}`, { replace: true });
   };
 
   return (

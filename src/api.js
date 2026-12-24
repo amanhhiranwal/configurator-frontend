@@ -69,6 +69,11 @@ export const configurator = {
   save: (state) => request('/configurator/configurations', { method: 'POST', body: { state } }),
   list: () => request('/configurator/configurations'),
   get: (id) => request(`/configurator/configurations/${id}`),
+  createDraft: (state) => request('/configurator/drafts', { method: 'POST', body: { state } }),
+  updateDraft: (id, state) => 
+    request(`/configurator/drafts/${id}`, { method: 'PUT', body: { state } }),
+  getDraft: (id) => request(`/configurator/drafts/${id}`),
+  deleteDraft: (id) => request(`/configurator/drafts/${id}`, { method: 'DELETE' }),
 };
 
 export async function uploadModuleImage(file) {

@@ -16,11 +16,17 @@ export function StatusBadge({ status }) {
   const s = STATUS[status] ?? STATUS.submitted;
   return (
     <span className="status">
-      <i className={`status-dot ${s.cls}`} />
+      <i
+        className={`status-dot ${s.cls}`}
+        style={{ width: 8, height: 8, padding: 0, flex: 'none', boxSizing: 'border-box' }}
+      />
       {s.label}
     </span>
   );
 }
+
+const rowPath = (r) =>
+  r.status === 'draft' ? `/configurator/customer?draft=${r.id}` : `/quotes/${r.id}`;
 
 export function ConfigurationsTable({ rows, seeAll, error, onRetry }) {
   const navigate = useNavigate();
@@ -62,10 +68,10 @@ export function ConfigurationsTable({ rows, seeAll, error, onRetry }) {
             />
           )}
           {rows?.map((r) => (
-            <tr key={r.id} className="clickable" onClick={() => navigate(`/quotes/${r.id}`)}>
+            <tr key={r.id} className="clickable" onClick={() => navigate(rowPath(r))}>
               <td>
                 <Link
-                  to={`/quotes/${r.id}`}
+                  to={rowPath(r)}
                   onClick={(e) => e.stopPropagation()}
                   className="cfg-name"
                 >

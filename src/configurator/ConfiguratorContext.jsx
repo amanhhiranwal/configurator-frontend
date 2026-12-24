@@ -41,32 +41,20 @@ const initialState = (settings) => ({
   infrastructure: { include: null, rooms: {} }, // include: null = not asked yet
 });
 
-function loadDraft(key) {
-  try {
-    return JSON.parse(localStorage.getItem(key));
-  } catch {
-    return null;
-  }
-}
-
 export function ConfiguratorProvider({ children }) {
-  const { user } = useAuth();
-  const STORAGE_KEY = `configurator.draft.v2.u${user.id}`; // drafts are per signed-in user
+    const { user } = useAuth();
   const [data, setData] = useState(null);
   const [state, setState] = useState(null);
+  const [draftId, setDraftId] = useState(null);
   const [quote, setQuote] = useState(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     configurator
       .bootstrap()
-      .then((d) => {
-        setData(d);
-        const saved = loadDraft(STORAGE_KEY);
-        setState(saved?.customer ? saved : initialState(d.settings));
-      })
+      .then(setData)
       .catch((e) => setError(e.message));
-  }, [STORAGE_KEY]);
+  }, [user.id]);
 
   // Mutate a deep copy: patch((draft) => { draft.customer.email = '…' })
   const patch = useCallback((fn) => {
@@ -77,26 +65,55 @@ export function ConfiguratorProvider({ children }) {
     });
   }, []);
 
-  const saveDraft = useCallback(() => {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
-}, [state, STORAGE_KEY]);
+    // id ho to draft resume, warna bilkul naya
+  const open = useCallback(
+    async (id) => {
+      setState(null);
+      setQuote(null);
+      setError('');
+      setDraftId(id ? Number(id) : null);
+      try {
+        const next = id ? (await configurator.getDraft(id)).state : initialState(data.settings);
+        setState(next);
+        return next;
+      } catch (e) {
+        setError(e.message);
+        return null;
+      }
+    },
+    [data],
+  );
 
-const restoreDraft = useCallback(() => {
-  if (!data) return;
-  const saved = loadDraft(STORAGE_KEY);
-  setState(saved?.customer ? saved : initialState(data.settings));
-}, [data, STORAGE_KEY]);
+  const saveDraft = useCallback(
+    async (screen) => {
+      const body = { ...state, screen };
+      try {
+        let id = draftId;
+        if (id) await configurator.updateDraft(id, body);
+        else {
+          id = (await configurator.createDraft(body)).id;
+          setDraftId(id);
+        }
+        return id;
+      } catch (e) {
+        console.error('Draft save failed:', e.status, e.message, e);
+        return null;
+      }
+    },
+    [draftId, state],
+  );
+
+  // Final submit ke baad draft row hata do, taaki list mein sirf Completed rahe
+  const finishDraft = useCallback(async () => {
+    if (draftId) await configurator.deleteDraft(draftId).catch(() => {});
+    setDraftId(null);
+  }, [draftId]);
 
   const reset = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    setDraftId(null);
     setQuote(null);
     setState(initialState(data.settings));
-  }, [data, STORAGE_KEY]);
+  }, [data]);
 
   const maxPerRoom = Number(data?.settings.max_modules_per_room) || 2;
   const moduleIds = useMemo(
@@ -134,6 +151,6 @@ const restoreDraft = useCallback(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [priceKey]);
 
-  const value = { data, state, quote, patch, reset, saveDraft, restoreDraft, error, minRooms, maxPerRoom };
+  const value = { data, state, quote, patch, reset, open, saveDraft, finishDraft, error, minRooms, maxPerRoom };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

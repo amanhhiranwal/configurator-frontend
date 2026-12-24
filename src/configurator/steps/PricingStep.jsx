@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { configurator } from '../../api.js';
 import { useConfigurator } from '../ConfiguratorContext.jsx';
 import { QuoteBreakdown, QuoteSummary } from '../../components/QuoteBreakdown.jsx';
@@ -8,12 +8,13 @@ import { Alert } from '../../components/ui.jsx';
 import { IconArrowRight } from '../../components/icons.jsx';
 import { inr } from '../../lib/format.js';
 
-export default function PricingStep({ goTo }) {
-  const { state, quote, reset } = useConfigurator();
+export default function PricingStep() {
+  const { state, quote, reset, finishDraft } = useConfigurator();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(null);
   const [slot, setSlot] = useState(null);
+  const navigate = useNavigate();
 
   // "Complete Configuration" lives in the wizard footer (rendered by Layout).
   useEffect(() => setSlot(document.getElementById('foot-actions')), []);
@@ -24,6 +25,7 @@ export default function PricingStep({ goTo }) {
     try {
       const res = await configurator.save(state);
       setSaved(res);
+      await finishDraft();
       reset(); // the draft is now a saved quote
     } catch (e) {
       const fields =
@@ -49,7 +51,11 @@ export default function PricingStep({ goTo }) {
             <Link className="btn primary lg" to={`/quotes/${saved.id}`}>
               View configuration
             </Link>
-            <button type="button" className="btn lg" onClick={() => goTo('customer')}>
+            <button
+              type="button"
+              className="btn lg"
+              onClick={() => navigate('/configurator/customer')}
+            >
               Start a new configuration
             </button>
           </div>
