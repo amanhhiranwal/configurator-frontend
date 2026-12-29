@@ -19,6 +19,7 @@ export default function QuoteDetailPage() {
   const [proposalError, setProposalError] = useState('');
   const shared = !!token;
   const [hasLink, setHasLink] = useState(false);
+  const [priceCheck, setPriceCheck] = useState(null);
 
   const load = useCallback(() => {
     setError('');
@@ -95,6 +96,26 @@ export default function QuoteDetailPage() {
     try {
       await shares.revoke(id);
       setHasLink(false);
+    } catch (e) {
+      window.alert(e.message);
+    }
+  };
+
+  useEffect(() => {
+    setPriceCheck(null);
+    if (shared || !q || !can('configurations:create')) return;
+    configurator
+      .requotePreview(id)
+      .then(setPriceCheck)
+      .catch(() => {});
+  }, [q, id, shared, can]);
+
+  const applyRequote = async () => {
+    const msg = `Update total from ${inr(priceCheck.old_total)} to ${inr(priceCheck.new_total)}?`;
+    if (!window.confirm(msg)) return;
+    try {
+      await configurator.requote(id);
+      load();
     } catch (e) {
       window.alert(e.message);
     }
@@ -205,6 +226,14 @@ export default function QuoteDetailPage() {
 
         {proposalError && <Alert>{proposalError}</Alert>}
 
+        {priceCheck?.changed && (
+          <div className="alert warning">
+            Prices have changed: {inr(priceCheck.old_total)} → {inr(priceCheck.new_total)}{' '}
+            <button type="button" className="btn" onClick={applyRequote}>
+              Re-quote
+            </button>
+          </div>
+        )}
         <div className="dt-stats">
           {stats.map((s) => (
             <div key={s.label} className={s.wide ? 'dt-stat wide' : 'dt-stat'}>
@@ -317,7 +346,7 @@ export default function QuoteDetailPage() {
                 <Row k="Email" v={q.email} />
                 {q.phone && <Row k="Phone" v={q.phone} />}
                 <Row k="Role · Board" v={[q.role, q.board].filter(Boolean).join(' · ') || '—'} />
-                <Row k="Timeline" v={q.timeline || '—'} />
+                {/* <Row k="Timeline" v={q.timeline || '—'} /> */}
                 {q.comments && <Row k="Comments" v={q.comments} />}
               </div>
             </div>

@@ -15,7 +15,7 @@ export default function LoginPage() {
 
   const from = location.state?.from || '/dashboard';
   const notice = location.state?.expired ? 'Your session has expired. Please sign in again.' : '';
-  <Alert>{error || notice}</Alert>;
+  
   if (!loading && user) return <Navigate to={from} replace />;
 
   const submit = async (e) => {
@@ -37,7 +37,7 @@ export default function LoginPage() {
         <Logo />
         <h1>Sign in</h1>
         <p className="muted">Use your Makerspace Configurator account.</p>
-        <Alert>{error}</Alert>
+        <Alert>{error || notice}</Alert>
         <Field label="Email">
           <input
             className="input"

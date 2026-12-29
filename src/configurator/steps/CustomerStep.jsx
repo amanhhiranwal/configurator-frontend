@@ -60,10 +60,10 @@ export default function CustomerStep({ fieldErrors = {} }) {
         <Field label="Location">{input('location')}</Field>
       </div>
 
-      <div className="section-label">REQUIREMENTS</div>
+      {/* <div className="section-label">REQUIREMENTS</div>
       <div className="grid-2">
         <Field label="Timeline to implement">{select('timeline_id', data.timelines)}</Field>
-      </div>
+      </div> */}
       <Field label="Additional comments / requirements">
         <textarea className="input" rows={4} value={c.comments} onChange={set('comments')} />
       </Field>

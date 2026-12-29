@@ -20,6 +20,12 @@ export default function PricingStep() {
   useEffect(() => setSlot(document.getElementById('foot-actions')), []);
 
   const save = async () => {
+    const missing = quote.modules.filter((m) => m.price_missing).map((m) => m.name);
+    if (
+      missing.length &&
+      !window.confirm(`Kit price not set for: ${missing.join(', ')}. Save anyway?`)
+    )
+      return;
     setSaving(true);
     setError('');
     try {

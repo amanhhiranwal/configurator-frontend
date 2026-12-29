@@ -28,10 +28,53 @@ export function StatusBadge({ status }) {
 const rowPath = (r) =>
   r.status === 'draft' ? `/configurator/customer?draft=${r.id}` : `/quotes/${r.id}`;
 
-export function ConfigurationsTable({ rows, seeAll, error, onRetry }) {
+function RowActions({ row, onChanged }) {
+  const { user, can } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const isOwner = Number(row.created_by) === Number(user.id);
+  if(!can('configurator:use')) return null;
+
+  const run = async(action) => {
+    setBusy(true);
+    try{
+      await action();
+      onChanged();
+    } catch (e) {
+      window.alert(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const del = () => {
+    if(window.confirm(`Delete ${row.reference}? This cannot be undone.`))
+      run(() => configurator.remove(row.id));
+  };
+
+  return (
+    <div className="row-gap">
+      <button type="button" className="btn" disabled={busy}
+        onClick={() => run(() => configurator.duplicate(row.id))}>
+        Duplicate
+      </button>
+      {isOwner && (
+        <>
+          <button type="button" className="btn" disabled={busy}
+            onClick={() => run(() => configurator.archive(row.id, !row.archived_at))}>
+            {row.archived_at ? 'Restore' : 'Archive'}
+          </button>
+          <button type="button" className="btn danger" disabled={busy} onClick={del}>
+            Delete
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function ConfigurationsTable({ rows, seeAll, error, onRetry, onChanged }) {
   const navigate = useNavigate();
   const { can } = useAuth();
-  const cols = seeAll ? 7 : 6;
+  const cols = (seeAll ? 7 : 6) + (onChanged ? 1 : 0);
   return (
     <div className="table-wrap">
       <table className="configs">
@@ -44,6 +87,7 @@ export function ConfigurationsTable({ rows, seeAll, error, onRetry }) {
             <th>Status</th>
             <th>Updated</th>
             {seeAll && <th>Created by</th>}
+            {onChanged && <th>Actions</th>}
           </tr>
         </thead>
         <tbody>
@@ -91,6 +135,11 @@ export function ConfigurationsTable({ rows, seeAll, error, onRetry }) {
               {seeAll && (
                 <td className="small">{r.created_by_name ?? <span className="muted">—</span>}</td>
               )}
+              {onChanged && (
+                <td onClick={(e) => e.stopPropagation()}>
+                  <RowActions row={r} onChanged={onChanged}/>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -104,14 +153,15 @@ export default function QuotesPage() {
   const seeAll = can('configurations:read_all');
   const [rows, setRows] = useState(null);
   const [error, setError] = useState('');
-
+  const [archived, setArchived] = useState(false);
+  
   const load = useCallback(() => {
     setError('');
     configurator
-      .list()
+      .list(archived)
       .then(setRows)
       .catch((e) => setError(e.message));
-  }, []);
+  }, [archived]);
 
   useEffect(() => {
     load();
@@ -130,7 +180,24 @@ export default function QuotesPage() {
           </Link>
         )}
       </div>
-      <ConfigurationsTable rows={rows} seeAll={seeAll} error={error} onRetry={load} />
+            <button
+        type="button"
+        className="btn"
+        style={{ marginBottom: 12 }}
+        onClick={() => {
+          setRows(null);
+          setArchived(!archived);
+        }}
+      >
+        {archived ? 'Show active' : 'Show archived'}
+      </button>
+      <ConfigurationsTable
+        rows={rows}
+        seeAll={seeAll}
+        error={error}
+        onRetry={load}
+        onChanged={load}
+      />
     </section>
   );
 }

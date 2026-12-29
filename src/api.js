@@ -67,13 +67,19 @@ export const configurator = {
   bootstrap: () => request('/configurator/bootstrap'),
   estimate: (state) => request('/configurator/estimate', { method: 'POST', body: { state } }),
   save: (state) => request('/configurator/configurations', { method: 'POST', body: { state } }),
-  list: () => request('/configurator/configurations'),
+  list: (archived) => request(`/configurator/configurations${archived ? '?archived=1' : ''}`),
+  duplicate: (id) => request(`/configurator/configurations/${id}/duplicate`, { method: 'POST' }),
+  archive: (id, archived) =>
+    request(`/configurator/configurations/${id}/archive`, { method: 'PATCH', body: { archived } }),
+  remove: (id) => request(`/configurator/configurations/${id}`, { method: 'DELETE' }),
   get: (id) => request(`/configurator/configurations/${id}`),
   createDraft: (state) => request('/configurator/drafts', { method: 'POST', body: { state } }),
   updateDraft: (id, state) => 
     request(`/configurator/drafts/${id}`, { method: 'PUT', body: { state } }),
   getDraft: (id) => request(`/configurator/drafts/${id}`),
   deleteDraft: (id) => request(`/configurator/drafts/${id}`, { method: 'DELETE' }),
+  requotePreview: (id) => request(`/configurator/configurations/${id}/requote`),
+  requote: (id) => request(`/configurator/configurations/${id}/requote`, { method: 'POST' }),
 };
 
 export async function uploadModuleImage(file) {
