@@ -15,4 +15,5 @@ export function suggestLayout(moduleIds, rooms) {
   return layout;
 }
 
-export const defaultKits = (students, perKit) => Math.ceil((students || 0) / Math.max(1, perKit || 1));
+export const defaultKits = (students, perKit) =>
+  Math.ceil((students || 0) / Math.max(1, perKit || 1));

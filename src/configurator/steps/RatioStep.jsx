@@ -24,43 +24,69 @@ function ModuleRatioCard({ entry }) {
         <ModuleThumb module={mod} size={64} />
         <div className="ratio-title">
           <span className="mod-title">{mod.name.toUpperCase()}</span>
-          <span className="muted small"> · Grade {entry.grade_ids.map((id) => gradeName(id).grade_number).join(', ')}</span>
+          <span className="muted small">
+            {' '}
+            · Grade {entry.grade_ids.map((id) => gradeName(id).grade_number).join(', ')}
+          </span>
         </div>
         {mod.kit_unit_price === null && <span className="warn small">Kit price not set</span>}
       </div>
 
       <div className="ratio-body">
-      <div className="muted small ratio-label">Students per kit - applies to all grades of this module</div>
-      <div className="ratio-options">
-        {data.kitRatios.map((r) => {
-          const recommended = r.students_per_kit === mod.recommended_students_per_kit;
-          return (
-            <button
-              key={r.id}
-              type="button"
-              className={entry.students_per_kit === r.students_per_kit ? 'ratio-chip on' : 'ratio-chip'}
-              onClick={() => edit((m) => { m.students_per_kit = r.students_per_kit; m.kit_overrides = {}; })}
-            >
-              {r.label}
-              {recommended && <span className="rec">(Recommended)</span>}
-            </button>
-          );
-        })}
-      </div>
+        <div className="muted small ratio-label">
+          Students per kit - applies to all grades of this module
+        </div>
+        <div className="ratio-options">
+          {data.kitRatios.map((r) => {
+            const recommended = r.students_per_kit === mod.recommended_students_per_kit;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                className={
+                  entry.students_per_kit === r.students_per_kit ? 'ratio-chip on' : 'ratio-chip'
+                }
+                onClick={() =>
+                  edit((m) => {
+                    m.students_per_kit = r.students_per_kit;
+                    m.kit_overrides = {};
+                  })
+                }
+              >
+                {r.label}
+                {recommended && <span className="rec">(Recommended)</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      <button type="button" className="kits-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <button
+        type="button"
+        className="kits-toggle"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+      >
         <span>Kits by grade</span>
-        <span className="kits-meta"><span className="muted small mono">{totalKits} kits / lab</span><IconChevronDown width={18} height={18} className={open ? 'flip' : ''} /></span>
+        <span className="kits-meta">
+          <span className="muted small mono">{totalKits} kits / lab</span>
+          <IconChevronDown width={18} height={18} className={open ? 'flip' : ''} />
+        </span>
       </button>
       {open && (
         <table className="kits-table">
           <thead>
-            <tr><th>Grade</th><th>Students</th><th>Kits</th><th /></tr>
+            <tr>
+              <th>Grade</th>
+              <th>Students</th>
+              <th>Kits</th>
+              <th />
+            </tr>
           </thead>
           <tbody>
             {entry.grade_ids.map((gid) => {
-              const overridden = entry.kit_overrides[gid] !== undefined && entry.kit_overrides[gid] !== '';
+              const overridden =
+                entry.kit_overrides[gid] !== undefined && entry.kit_overrides[gid] !== '';
               return (
                 <tr key={gid}>
                   <td>{gradeName(gid).name}</td>
@@ -71,10 +97,31 @@ function ModuleRatioCard({ entry }) {
                       type="number"
                       min="0"
                       value={kitsFor(gid)}
-                      onChange={(e) => edit((m) => { m.kit_overrides[gid] = e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value))); })}
+                      onChange={(e) =>
+                        edit((m) => {
+                          m.kit_overrides[gid] =
+                            e.target.value === ''
+                              ? ''
+                              : Math.max(0, Math.floor(Number(e.target.value)));
+                        })
+                      }
                     />
                   </td>
-                  <td>{overridden && <button type="button" className="btn ghost" onClick={() => edit((m) => { delete m.kit_overrides[gid]; })}>Reset</button>}</td>
+                  <td>
+                    {overridden && (
+                      <button
+                        type="button"
+                        className="btn ghost"
+                        onClick={() =>
+                          edit((m) => {
+                            delete m.kit_overrides[gid];
+                          })
+                        }
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </td>
                 </tr>
               );
             })}
@@ -91,9 +138,12 @@ export default function RatioStep() {
     <section>
       <h1>Kit Ratio</h1>
       <p className="muted">
-        Choose how many students work with one kit. Kit quantities follow the ratio, and you can fine-tune them. Amount for kits is calculated on the next step.
+        Choose how many students work with one kit. Kit quantities follow the ratio, and you can
+        fine-tune them. Amount for kits is calculated on the next step.
       </p>
-      {state.modules.map((m) => <ModuleRatioCard key={m.module_id} entry={m} />)}
+      {state.modules.map((m) => (
+        <ModuleRatioCard key={m.module_id} entry={m} />
+      ))}
     </section>
   );
 }

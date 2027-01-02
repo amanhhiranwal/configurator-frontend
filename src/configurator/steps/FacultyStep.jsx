@@ -21,7 +21,11 @@ export default function FacultyStep() {
       <div className="card">
         <CheckRow
           checked={f.include}
-          onChange={(v) => set((x) => { x.include = v; })}
+          onChange={(v) =>
+            set((x) => {
+              x.include = v;
+            })
+          }
           title="Include faculty training"
           description="Certified faculty training for your teachers on each selected module."
         />
@@ -35,34 +39,68 @@ export default function FacultyStep() {
               <CheckRow
                 key={t.code}
                 checked={t.code === 'on_site' ? f.on_site : f.off_site}
-                onChange={(v) => set((x) => { x[t.code] = v; })}
+                onChange={(v) =>
+                  set((x) => {
+                    x[t.code] = v;
+                  })
+                }
                 title={t.name}
                 description={t.description}
                 right={`${inr(t.price)} / ${t.price_unit}`}
               />
             ))}
           </div>
-          <p className="muted small">Note: Upto {free} faculty training sessions are included in the cost.</p>
+          <p className="muted small">
+            Note: Upto {free} faculty training sessions are included in the cost.
+          </p>
 
           <div className="section-label">TEACHERS TRAINING</div>
           <div className="card train-table">
             <div className="train-head">
               <span />
-              <span>{f.on_site && f.off_site ? 'SESSIONS / TEACHERS' : f.on_site ? 'SESSIONS' : 'TEACHERS'}</span>
+              <span>
+                {f.on_site && f.off_site
+                  ? 'SESSIONS / TEACHERS'
+                  : f.on_site
+                    ? 'SESSIONS'
+                    : 'TEACHERS'}
+              </span>
               <span className="right">TRAINING COST</span>
             </div>
-            {!f.on_site && !f.off_site && <div className="train-row muted">Pick a training mode above.</div>}
+            {!f.on_site && !f.off_site && (
+              <div className="train-row muted">Pick a training mode above.</div>
+            )}
             {f.on_site && (
               <div className="train-row">
                 <div>
                   <strong>ON-SITE TRAINING</strong>
-                  <div className="muted small">{state.modules.length} module{state.modules.length === 1 ? '' : 's'} · {inr(onSite.price)} flat per module</div>
+                  <div className="muted small">
+                    {state.modules.length} module{state.modules.length === 1 ? '' : 's'} ·{' '}
+                    {inr(onSite.price)} flat per module
+                  </div>
                 </div>
-                <Stepper label="Sessions" value={f.sessions} min={1} max={20} onChange={(v) => set((x) => { x.sessions = v === '' ? 1 : v; })} />
+                <Stepper
+                  label="Sessions"
+                  value={f.sessions}
+                  min={1}
+                  max={20}
+                  onChange={(v) =>
+                    set((x) => {
+                      x.sessions = v === '' ? 1 : v;
+                    })
+                  }
+                />
                 <div className="right">
                   <div className="strong-num">{extra ? inr(extraCost) : '₹0'}</div>
-                  <div className="muted small">{extra ? `${extra} extra session${extra > 1 ? 's' : ''} beyond the included ${free}` : 'Included in the cost.'}</div>
-                  <div className="muted small">Flat fee {inr(Number(onSite.price) * state.modules.length)} is already in the estimate.</div>
+                  <div className="muted small">
+                    {extra
+                      ? `${extra} extra session${extra > 1 ? 's' : ''} beyond the included ${free}`
+                      : 'Included in the cost.'}
+                  </div>
+                  <div className="muted small">
+                    Flat fee {inr(Number(onSite.price) * state.modules.length)} is already in the
+                    estimate.
+                  </div>
                 </div>
               </div>
             )}
@@ -72,7 +110,21 @@ export default function FacultyStep() {
                   <strong>OFF-SITE TRAINING</strong>
                   <div className="muted small">{inr(offSite.price)} per teacher</div>
                 </div>
-                <input className="input num" aria-label="Teachers" type="number" min="0" value={f.teachers} onChange={(e) => set((x) => { x.teachers = e.target.value === '' ? '' : Math.max(0, Math.floor(Number(e.target.value))); })} />
+                <input
+                  className="input num"
+                  aria-label="Teachers"
+                  type="number"
+                  min="0"
+                  value={f.teachers}
+                  onChange={(e) =>
+                    set((x) => {
+                      x.teachers =
+                        e.target.value === ''
+                          ? ''
+                          : Math.max(0, Math.floor(Number(e.target.value)));
+                    })
+                  }
+                />
                 <div className="right">
                   <div className="strong-num">{inr(quote?.faculty_offsite?.amount)}</div>
                 </div>

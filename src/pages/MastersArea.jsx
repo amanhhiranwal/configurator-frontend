@@ -10,11 +10,15 @@ export default function MastersArea() {
   const key = useLocation().pathname.split('/')[2];
 
   useEffect(() => {
-    api.meta().then(setMasters).catch((e) => setError(e.message));
+    api
+      .meta()
+      .then(setMasters)
+      .catch((e) => setError(e.message));
   }, []);
 
   const group = groupForKey(key);
-  const tabs = group && masters ? group.keys.map((k) => masters.find((m) => m.key === k)).filter(Boolean) : [];
+  const tabs =
+    group && masters ? group.keys.map((k) => masters.find((m) => m.key === k)).filter(Boolean) : [];
 
   return (
     <section>
@@ -25,7 +29,13 @@ export default function MastersArea() {
           {tabs.length > 1 && (
             <div className="tabs">
               {tabs.map((m) => (
-                <NavLink key={m.key} to={`/masters/${m.key}`} className={({ isActive }) => (isActive ? 'tab active' : 'tab')}>{m.label}</NavLink>
+                <NavLink
+                  key={m.key}
+                  to={`/masters/${m.key}`}
+                  className={({ isActive }) => (isActive ? 'tab active' : 'tab')}
+                >
+                  {m.label}
+                </NavLink>
               ))}
             </div>
           )}

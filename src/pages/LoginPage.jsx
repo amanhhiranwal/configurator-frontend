@@ -1,6 +1,6 @@
 import Logo from '../components/Logo.jsx';
 import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { Alert, Field } from '../components/ui.jsx';
 
@@ -14,6 +14,8 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   const from = location.state?.from || '/dashboard';
+  const notice = location.state?.expired ? 'Your session has expired. Please sign in again.' : '';
+  
   if (!loading && user) return <Navigate to={from} replace />;
 
   const submit = async (e) => {
@@ -35,14 +37,34 @@ export default function LoginPage() {
         <Logo />
         <h1>Sign in</h1>
         <p className="muted">Use your Makerspace Configurator account.</p>
-        <Alert>{error}</Alert>
+        <Alert>{error || notice}</Alert>
         <Field label="Email">
-          <input className="input" type="email" autoComplete="username" autoFocus required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input
+            className="input"
+            type="email"
+            autoComplete="username"
+            autoFocus
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </Field>
         <Field label="Password">
-          <input className="input" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input
+            className="input"
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
         </Field>
-        <button type="submit" className="btn primary block" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <button type="submit" className="btn primary block" disabled={busy}>
+          {busy ? 'Signing in…' : 'Sign in'}
+        </button>
+        <p className="small">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
       </form>
     </div>
   );

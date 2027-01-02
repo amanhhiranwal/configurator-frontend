@@ -44,28 +44,43 @@ export function validate(screenId, state, data) {
       if (!c.first_name.trim()) errors.first_name = 'Required';
       if (!/^\S+@\S+\.\S+$/.test(c.email)) errors.email = 'Enter a valid email address';
       if (!c.institution.trim()) errors.institution = 'Required';
-      return Object.keys(errors).length ? { message: 'Please fill the highlighted fields.', fields: errors } : null;
+      return Object.keys(errors).length
+        ? { message: 'Please fill the highlighted fields.', fields: errors }
+        : null;
     }
     case 'students':
-      return totalStudents(state.grades) > 0 ? null : { message: 'Add at least one grade with students.' };
+      return totalStudents(state.grades) > 0
+        ? null
+        : { message: 'Add at least one grade with students.' };
     case 'modules':
       return state.modules.length ? null : { message: 'Select at least one module.' };
     case 'ratio': {
       const noStudents = state.modules.filter((m) =>
-        m.grade_ids.every((gid) => !studentsForGrade(state.grades.find((g) => g.grade_id === gid) || {})),
+        m.grade_ids.every(
+          (gid) => !studentsForGrade(state.grades.find((g) => g.grade_id === gid) || {}),
+        ),
       );
       return noStudents.length
-        ? { message: `No students entered for the grades selected in: ${noStudents.map((m) => data.modules.find((x) => x.id === m.module_id).name).join(', ')}.` }
+        ? {
+            message: `No students entered for the grades selected in: ${noStudents.map((m) => data.modules.find((x) => x.id === m.module_id).name).join(', ')}.`,
+          }
         : null;
     }
     case 'labs': {
-      const unassigned = state.modules.filter((m) => !state.labs.assignments.some((ids) => ids.includes(m.module_id)));
-      if (unassigned.length) return { message: `Assign every module to a room (missing: ${unassigned.map((m) => data.modules.find((x) => x.id === m.module_id).name).join(', ')}).` };
+      const unassigned = state.modules.filter(
+        (m) => !state.labs.assignments.some((ids) => ids.includes(m.module_id)),
+      );
+      if (unassigned.length)
+        return {
+          message: `Assign every module to a room (missing: ${unassigned.map((m) => data.modules.find((x) => x.id === m.module_id).name).join(', ')}).`,
+        };
       return null;
     }
     case 'faculty':
-      if (state.faculty.include && !state.faculty.on_site && !state.faculty.off_site) return { message: 'Pick a training mode or untick faculty training.' };
-      if (state.faculty.include && state.faculty.off_site && !(Number(state.faculty.teachers) > 0)) return { message: 'Enter the number of teachers for off-site training.' };
+      if (state.faculty.include && !state.faculty.on_site && !state.faculty.off_site)
+        return { message: 'Pick a training mode or untick faculty training.' };
+      if (state.faculty.include && state.faculty.off_site && !(Number(state.faculty.teachers) > 0))
+        return { message: 'Enter the number of teachers for off-site training.' };
       return null;
     default:
       return null;
